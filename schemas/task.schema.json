@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/task.schema.json",
+  "title": "Orchestration Task Record",
+  "type": "object",
+  "required": [
+    "run_id",
+    "task_id",
+    "role",
+    "coordinator",
+    "dependencies",
+    "input_schema",
+    "output_schema",
+    "allowed_tools",
+    "source_ids",
+    "entity_ids",
+    "status",
+    "attempt_count",
+    "max_attempts",
+    "usage_allocation",
+    "created_at",
+    "updated_at",
+    "idempotency_key"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": { "type": "string", "minLength": 3 },
+    "task_id": { "type": "string", "minLength": 2 },
+    "role": {
+      "type": "string",
+      "enum": [
+        "lead_orchestrator",
+        "discovery_coordinator",
+        "evidence_coordinator",
+        "quality_delivery_coordinator",
+        "industry_cluster_scout",
+        "promoter_family_scout",
+        "family_office_allocator_scout",
+        "exit_liquidity_scout",
+        "corporate_identity_mca_researcher",
+        "ownership_financial_researcher",
+        "investment_activity_researcher",
+        "professional_profile_contact_researcher",
+        "document_extraction_specialist",
+        "entity_resolution_specialist",
+        "verification_specialist",
+        "independent_critic",
+        "prioritization_specialist",
+        "sheets_publisher",
+        "research_planner"
+      ]
+    },
+    "coordinator": {
+      "type": "string",
+      "enum": [
+        "lead_orchestrator",
+        "discovery_coordinator",
+        "evidence_coordinator",
+        "quality_delivery_coordinator"
+      ]
+    },
+    "pass_name": {
+      "type": "string",
+      "enum": ["intake", "discover", "resolve", "enrich", "verify", "prioritize_publish", "followup"]
+    },
+    "batch_id": { "type": ["string", "null"] },
+    "parent_task_id": { "type": ["string", "null"] },
+    "child_task_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "require_children_complete": { "type": "boolean", "default": true },
+    "dependencies": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "input_schema": { "type": "string" },
+    "output_schema": { "type": "string" },
+    "input_payload": { "type": "object" },
+    "allowed_tools": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "tool_calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool", "timestamp", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "tool": { "type": "string" },
+          "timestamp": { "type": "string" },
+          "status": { "type": "string" },
+          "source_id": { "type": ["string", "null"] },
+          "detail": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "source_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "entity_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "waiting",
+        "completed",
+        "failed",
+        "needs_review",
+        "cancelled"
+      ]
+    },
+    "attempt_count": { "type": "integer", "minimum": 0 },
+    "max_attempts": { "type": "integer", "minimum": 1, "default": 3 },
+    "usage_allocation": {
+      "type": "object",
+      "required": ["searches", "pages", "crawls", "credits"],
+      "additionalProperties": false,
+      "properties": {
+        "searches": { "type": "integer", "minimum": 0 },
+        "pages": { "type": "integer", "minimum": 0 },
+        "crawls": { "type": "integer", "minimum": 0 },
+        "credits": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "usage_actual": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "searches": { "type": "integer", "minimum": 0 },
+        "pages": { "type": "integer", "minimum": 0 },
+        "crawls": { "type": "integer", "minimum": 0 },
+        "credits": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "error_details": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "started_at": { "type": ["string", "null"] },
+    "completed_at": { "type": ["string", "null"] },
+    "checkpoint": { "type": ["object", "null"] },
+    "idempotency_key": { "type": "string", "minLength": 3 },
+    "output_path": { "type": ["string", "null"] }
+  }
+}

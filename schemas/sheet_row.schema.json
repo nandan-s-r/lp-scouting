@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/sheet_row.schema.json",
+  "title": "Google Sheets Readable Primary Prospect Row",
+  "type": "object",
+  "required": [
+    "Priority",
+    "Person / Family",
+    "Business / Group",
+    "Role / Ownership",
+    "Potential Investing Entity",
+    "Geography",
+    "Sector",
+    "Ownership Evidence",
+    "Capital / Liquidity Evidence",
+    "Investment Activity",
+    "Potential Fund Relevance",
+    "Public Professional Contact",
+    "Evidence Confidence",
+    "Open Questions",
+    "Source Links",
+    "Last Verified",
+    "Prospect ID"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "Priority": { "type": "string" },
+    "Person / Family": { "type": "string" },
+    "Business / Group": { "type": "string" },
+    "Role / Ownership": { "type": "string" },
+    "Potential Investing Entity": { "type": "string" },
+    "Geography": { "type": "string" },
+    "Sector": { "type": "string" },
+    "Ownership Evidence": { "type": "string" },
+    "Capital / Liquidity Evidence": { "type": "string" },
+    "Investment Activity": { "type": "string" },
+    "Potential Fund Relevance": { "type": "string" },
+    "Public Professional Contact": { "type": "string" },
+    "Evidence Confidence": { "type": "string", "enum": ["High", "Medium", "Low"] },
+    "Open Questions": { "type": "string" },
+    "Source Links": { "type": "string" },
+    "Last Verified": { "type": "string" },
+    "Prospect ID": { "type": "string", "minLength": 4 },
+    "Review Status": {
+      "type": "string",
+      "enum": [
+        "Discovered",
+        "Researching",
+        "Provisional",
+        "Evidence-supported prospect",
+        "Needs Review",
+        "Excluded",
+        "Stale"
+      ]
+    },
+    "Relationship Status (Analyst)": { "type": "string" },
+    "Analyst Notes": { "type": "string" }
+  }
+}

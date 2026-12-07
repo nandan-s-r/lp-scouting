@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/claim_evidence.schema.json",
+  "title": "Evidence Claim Record",
+  "type": "object",
+  "required": [
+    "claim_id",
+    "entity_id",
+    "field",
+    "value",
+    "claim_type",
+    "source_url",
+    "document_id",
+    "supporting_excerpt",
+    "publisher",
+    "underlying_source_group",
+    "retrieval_timestamp",
+    "verification_status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "claim_id": { "type": "string", "minLength": 3 },
+    "entity_id": { "type": "string", "minLength": 3 },
+    "prospect_id": { "type": ["string", "null"] },
+    "field": { "type": "string", "minLength": 1 },
+    "value": {},
+    "claim_type": {
+      "type": "string",
+      "enum": [
+        "Verified fact",
+        "Self-reported claim",
+        "Third-party report",
+        "Estimate",
+        "Analyst inference",
+        "Not verified",
+        "Conflicting"
+      ]
+    },
+    "source_url": { "type": "string" },
+    "document_id": { "type": "string" },
+    "supporting_excerpt": { "type": "string" },
+    "publisher": { "type": "string" },
+    "underlying_source_group": { "type": "string", "minLength": 1 },
+    "publication_date": { "type": ["string", "null"] },
+    "retrieval_timestamp": { "type": "string", "format": "date-time" },
+    "verification_status": {
+      "type": "string",
+      "enum": ["unverified", "verified", "needs_review", "conflicting", "rejected"]
+    },
+    "calculation": {
+      "type": ["object", "null"],
+      "required": [
+        "inputs",
+        "sources",
+        "dates",
+        "ownership_attribution",
+        "formula",
+        "assumptions",
+        "limitations"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "inputs": { "type": "object" },
+        "sources": { "type": "array", "items": { "type": "string" } },
+        "dates": { "type": "object" },
+        "ownership_attribution": { "type": "string" },
+        "formula": { "type": "string" },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "limitations": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "reviewer_notes": { "type": ["string", "null"] }
+  }
+}

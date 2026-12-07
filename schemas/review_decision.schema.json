@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/review_decision.schema.json",
+  "title": "Verification and Critic Review Decision",
+  "type": "object",
+  "required": [
+    "decision_id",
+    "run_id",
+    "prospect_id",
+    "reviewer_role",
+    "verdict",
+    "evidence_confidence",
+    "independent_source_groups_count",
+    "findings",
+    "checked_claim_ids",
+    "decided_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "decision_id": { "type": "string", "minLength": 3 },
+    "run_id": { "type": "string", "minLength": 3 },
+    "prospect_id": { "type": "string", "minLength": 4 },
+    "reviewer_role": {
+      "type": "string",
+      "enum": ["verification_specialist", "independent_critic", "quality_delivery_coordinator", "prioritization_specialist"]
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "approve_evidence_supported",
+        "provisional",
+        "route_needs_review",
+        "exclude",
+        "mark_stale"
+      ]
+    },
+    "evidence_confidence": {
+      "type": "string",
+      "enum": ["High", "Medium", "Low"]
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["P1", "P2", "P3", "Hold", "Unassigned"]
+    },
+    "independent_source_groups_count": { "type": "integer", "minimum": 0 },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "severity", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string" },
+          "severity": { "type": "string", "enum": ["info", "warning", "blocker"] },
+          "message": { "type": "string" },
+          "claim_id": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "checked_claim_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "decided_at": { "type": "string", "format": "date-time" }
+  }
+}

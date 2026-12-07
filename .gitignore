@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Runtime locks, local caches, and run artifacts
+*.lock
+runs/
+.env
+*.pem
+*.key
+token.json
+oauth_creds.json

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/contact.schema.json",
+  "title": "Separate Contact & Access Route Record",
+  "type": "object",
+  "required": [
+    "contact_id",
+    "prospect_id",
+    "contact_person",
+    "designation",
+    "organization",
+    "relationship_to_principal",
+    "relationship_evidence",
+    "potential_role_in_investment_decision",
+    "contact_type",
+    "exact_source",
+    "last_verified",
+    "uncertainty"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contact_id": { "type": "string", "minLength": 3 },
+    "prospect_id": { "type": "string", "minLength": 4 },
+    "priority_rank": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "contact_person": { "type": "string" },
+    "designation": { "type": "string" },
+    "organization": { "type": "string" },
+    "relationship_to_principal": { "type": "string" },
+    "relationship_evidence": { "type": "string" },
+    "potential_role_in_investment_decision": { "type": "string" },
+    "email": { "type": ["string", "null"] },
+    "phone": { "type": ["string", "null"] },
+    "linkedin": { "type": ["string", "null"] },
+    "business_address": { "type": ["string", "null"] },
+    "contact_type": {
+      "type": "string",
+      "enum": [
+        "direct",
+        "assistant",
+        "investment_team",
+        "intermediary",
+        "generic_corporate",
+        "company_secretary",
+        "unknown"
+      ]
+    },
+    "exact_source": { "type": "string", "minLength": 1 },
+    "last_verified": { "type": "string" },
+    "uncertainty": { "type": "string" }
+  }
+}

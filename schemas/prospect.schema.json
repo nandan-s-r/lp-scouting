@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/prospect.schema.json",
+  "title": "LP Prospect Record (Policy v2.0.0)",
+  "type": "object",
+  "required": [
+    "prospect_id",
+    "person_or_family",
+    "business_or_group",
+    "potential_investing_entity",
+    "prospect_type",
+    "role_or_ownership",
+    "wealth_creation_sector",
+    "business_geography",
+    "capital_qualification",
+    "discovery_route",
+    "regional_connection",
+    "visibility_assessment",
+    "visibility_assessment_basis",
+    "review_status",
+    "evidence_confidence",
+    "run_id"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "prospect_id": { "type": "string", "minLength": 4 },
+    "policy_version": { "type": "string", "default": "2.0.0" },
+    "entity_ids": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "person_id": { "type": ["string", "null"] },
+        "family_id": { "type": ["string", "null"] },
+        "operating_company_id": { "type": ["string", "null"] },
+        "holding_company_id": { "type": ["string", "null"] },
+        "investing_entity_id": { "type": ["string", "null"] }
+      }
+    },
+    "person_or_family": { "type": "string", "minLength": 1 },
+    "business_or_group": { "type": "string", "minLength": 1 },
+    "potential_investing_entity": { "type": "string" },
+    "potential_investing_entity_type": {
+      "type": "string",
+      "enum": [
+        "individual",
+        "business_family",
+        "family_office",
+        "family_investment_company",
+        "holding_company",
+        "operating_company",
+        "other_vehicle",
+        "unset"
+      ]
+    },
+    "prospect_type": {
+      "type": "string",
+      "enum": [
+        "Wealthy Individual",
+        "Business Owner / Promoter",
+        "Business / Industrial Family",
+        "Traditional Business Owner",
+        "Founder with Documented Liquidity",
+        "Family Office",
+        "Family Investment Entity",
+        "Corporate Investment Lead"
+      ]
+    },
+    "role_or_ownership": { "type": "string" },
+    "wealth_creation_sector": { "type": "string" },
+    "business_geography": { "type": "string" },
+    "residence_base": { "type": ["string", "null"] },
+    "discovery_route": { "type": "string", "minLength": 1 },
+    "regional_connection": { "type": "string", "minLength": 1 },
+    "visibility_assessment": {
+      "type": "string",
+      "enum": [
+        "Regional / trade-circle visibility",
+        "Listed / mainstream business press",
+        "High-profile / widely known",
+        "Unverified"
+      ]
+    },
+    "visibility_assessment_basis": { "type": "string", "minLength": 1 },
+    "capital_qualification": {
+      "type": "object",
+      "required": [
+        "qualification_basis",
+        "qualifying_person_family_or_company",
+        "financial_metric",
+        "accounting_basis",
+        "amount",
+        "currency",
+        "effective_date",
+        "ownership_or_control_evidence",
+        "source_ids",
+        "reported_or_estimated",
+        "qualification_status",
+        "limitations"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "qualification_basis": {
+          "type": "string",
+          "enum": [
+            "individual_family_net_worth",
+            "company_net_assets",
+            "both",
+            "insufficient",
+            "not_verified"
+          ]
+        },
+        "qualifying_person_family_or_company": { "type": "string" },
+        "financial_metric": { "type": "string" },
+        "accounting_basis": {
+          "type": "string",
+          "enum": ["standalone", "consolidated", "individual_reported", "not_specified"]
+        },
+        "amount": { "type": ["number", "null"] },
+        "currency": { "type": "string" },
+        "effective_date": { "type": ["string", "null"] },
+        "ownership_or_control_evidence": { "type": "string" },
+        "source_ids": { "type": "array", "items": { "type": "string" } },
+        "reported_or_estimated": {
+          "type": "string",
+          "enum": ["reported", "estimated", "not_verified"]
+        },
+        "qualification_status": {
+          "type": "string",
+          "enum": [
+            "qualified_net_worth",
+            "qualified_company_net_assets",
+            "needs_review",
+            "below_threshold",
+            "provisional"
+          ]
+        },
+        "limitations": { "type": "string" }
+      }
+    },
+    "ownership_evidence": { "type": "string" },
+    "company_financials": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entity_name": { "type": ["string", "null"] },
+        "fiscal_year": { "type": ["string", "null"] },
+        "accounting_basis": {
+          "type": ["string", "null"],
+          "enum": [null, "standalone", "consolidated", "not_specified"]
+        },
+        "currency": { "type": ["string", "null"] },
+        "net_assets": { "type": ["string", "number", "null"] },
+        "revenue": { "type": ["string", "number", "null"] },
+        "pat": { "type": ["string", "number", "null"] },
+        "ebitda": { "type": ["string", "number", "null"] },
+        "market_cap_or_valuation": { "type": ["string", "number", "null"] },
+        "company_cash_and_investments": { "type": ["string", "number", "null"] },
+        "summary": { "type": "string" }
+      }
+    },
+    "personal_family_wealth_evidence": { "type": "string" },
+    "estimated_stake_value_summary": { "type": ["string", "null"] },
+    "liquidity_evidence": { "type": "string" },
+    "investment_activity": { "type": "string" },
+    "potential_relevance_to_247_vc": { "type": "string" },
+    "priority_assessment": {
+      "type": "object",
+      "required": ["priority", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "priority": { "type": "string", "enum": ["P1", "P2", "P3", "Hold", "Unassigned"] },
+        "rationale": { "type": "string" },
+        "lp_type_distinction": {
+          "type": "string",
+          "enum": ["Publicly evidenced fund investor", "Possible first-time LP", "Unverified"],
+          "default": "Unverified"
+        },
+        "decision_maker_relevance": { "type": "string" },
+        "capital_capacity_evidence": { "type": "string" },
+        "liquidity_evidence_assessment": { "type": "string" },
+        "investment_activity_assessment": { "type": "string" },
+        "fund_relevance_assessment": { "type": "string" },
+        "verifiable_access": { "type": "string" },
+        "evidence_quality_freshness": { "type": "string" }
+      }
+    },
+    "evidence_confidence": {
+      "type": "string",
+      "enum": ["High", "Medium", "Low"]
+    },
+    "contact_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "professional_linkedin": { "type": ["string", "null"] },
+    "professional_email": { "type": ["string", "null"] },
+    "professional_phone": { "type": ["string", "null"] },
+    "contact_type_access_route": { "type": "string" },
+    "source_urls": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "claim_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "prior_run_flags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "cross_sector_flags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "Discovered",
+        "Researching",
+        "Provisional",
+        "Evidence-supported prospect",
+        "Needs Review",
+        "Excluded",
+        "Stale"
+      ]
+    },
+    "analyst_relationship_status": {
+      "type": ["string", "null"],
+      "enum": [null, "Contacted", "Interested", "In diligence", "Committed"]
+    },
+    "analyst_notes": { "type": ["string", "null"] },
+    "last_verified": { "type": ["string", "null"] },
+    "run_id": { "type": "string" }
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "schema_version": "1.0.0",
+  "last_updated": "2026-12-02T02:12:00+05:30",
+  "sources": {
+    "mca_public": {
+      "source_id": "mca_public",
+      "name": "Ministry of Corporate Affairs (MCA) Public Portal & Datasets",
+      "domains": ["mca.gov.in", "www.mca.gov.in"],
+      "purpose": "Verify exact legal entity name, CIN/LLPIN, incorporation date, entity status, registered office, and current directors/designated partners.",
+      "access_method": "Public web lookup via Firecrawl MCP (no paid V3/API credentials assumed).",
+      "public_availability": "partial",
+      "supported_collection_method": "firecrawl_scrape",
+      "access_state": "untested",
+      "restrictions_encountered": [
+        "Interactive master data / charge / signatory views frequently gate behind login or CAPTCHA.",
+        "Detailed filings (PAS-3, MGT-7, AOC-4) are often fee-based."
+      ],
+      "last_access_check": null,
+      "freshness_limitations": "Master data reflects last processed filing; shareholding splits are often absent from public master view.",
+      "fallback_route": "company_exchange_filings",
+      "claim_authority": {
+        "corporate_identity": "primary",
+        "director_association": "primary",
+        "beneficial_ownership": "insufficient",
+        "personal_wealth": "insufficient",
+        "liquidity": "insufficient"
+      }
+    },
+    "crunchbase_public": {
+      "source_id": "crunchbase_public",
+      "name": "Crunchbase Public Profiles",
+      "domains": ["crunchbase.com", "www.crunchbase.com"],
+      "purpose": "Lead generation for founders, organizations, acquisitions, investors, and potential exit/liquidity leads.",
+      "access_method": "Public search and public profile page scrape via Firecrawl MCP (no paid Crunchbase API).",
+      "public_availability": "partial",
+      "supported_collection_method": "firecrawl_search_and_scrape",
+      "access_state": "untested",
+      "restrictions_encountered": [
+        "Aggressive bot protection / login walls on deep tabs and full funding tables."
+      ],
+      "last_access_check": null,
+      "freshness_limitations": "Primary funding rounds do not prove founder liquidity; requires secondary-sale verification.",
+      "fallback_route": "media_professional_fo",
+      "claim_authority": {
+        "corporate_identity": "lead_only",
+        "funding_and_exit_lead": "lead_only",
+        "liquidity": "requires_corroboration",
+        "investment_activity": "lead_only"
+      }
+    },
+    "tracxn_public": {
+      "source_id": "tracxn_public",
+      "name": "Tracxn Public Profiles",
+      "domains": ["tracxn.com", "www.tracxn.com"],
+      "purpose": "Discovery leads for Indian companies, angel/family-office investors, acquisitions, and sector peers.",
+      "access_method": "Openly accessible public profile snippets/pages via Firecrawl MCP (no paid Tracxn subscription assumed).",
+      "public_availability": "partial",
+      "supported_collection_method": "firecrawl_search_and_scrape",
+      "access_state": "untested",
+      "restrictions_encountered": [
+        "Shareholding tables, financials, and full investor lists often require paid login."
+      ],
+      "last_access_check": null,
+      "freshness_limitations": "Derived aggregator; material facts must be verified against original filings or primary reporting.",
+      "fallback_route": "company_exchange_filings",
+      "claim_authority": {
+        "corporate_identity": "lead_only",
+        "ownership_shareholding": "requires_corroboration",
+        "investment_activity": "lead_only",
+        "liquidity": "requires_corroboration"
+      }
+    },
+    "company_exchange_filings": {
+      "source_id": "company_exchange_filings",
+      "name": "Official Company Materials, Annual Reports & Exchange/SEBI Filings",
+      "domains": ["bseindia.com", "nseindia.com", "sebi.gov.in"],
+      "purpose": "Primary verification of promoter shareholding, group holding structures, audited company financials, OFS/buybacks/dividends, and official corporate disclosures.",
+      "access_method": "Firecrawl search, site map, scrape, and document parsing on official corporate IR sites and exchange filings.",
+      "public_availability": "open",
+      "supported_collection_method": "firecrawl_map_scrape_parse",
+      "access_state": "untested",
+      "restrictions_encountered": [
+        "Some exchange endpoints throttle automated scrapers or use dynamic JS tables."
+      ],
+      "last_access_check": null,
+      "freshness_limitations": "Quarterly shareholding / annual FY cadence; private unlisted companies publish limited web financials.",
+      "fallback_route": "media_professional_fo",
+      "claim_authority": {
+        "corporate_identity": "primary",
+        "ownership_shareholding": "primary",
+        "company_financials": "primary",
+        "liquidity": "primary"
+      }
+    },
+    "industrial_ecosystems": {
+      "source_id": "industrial_ecosystems",
+      "name": "Industry Associations, Chambers, Cluster Directories & Award Lists",
+      "domains": ["acma.in", "cii.in", "ficci.in", "siam.in", "ibef.org"],
+      "purpose": "Regional and sub-sector business discovery across Indian industrial clusters, exhibitor lists, export councils, and speaker profiles.",
+      "access_method": "Firecrawl search, map, and scrape of public member/exhibitor directories.",
+      "public_availability": "open",
+      "supported_collection_method": "firecrawl_search_and_map",
+      "access_state": "untested",
+      "restrictions_encountered": [
+        "Directory membership proves sector presence only — never ownership, wealth, or LP capacity."
+      ],
+      "last_access_check": null,
+      "freshness_limitations": "Annual member directories may lag ownership changes.",
+      "fallback_route": "company_exchange_filings",
+      "claim_authority": {
+        "sector_presence_lead": "primary",
+        "ownership_shareholding": "insufficient",
+        "personal_wealth": "insufficient"
+      }
+    },
+    "media_professional_fo": {
+      "source_id": "media_professional_fo",
+      "name": "Credible Indian Business Media, Family Office Sites & Public Profiles",
+      "domains": ["livemint.com", "economictimes.indiatimes.com", "business-standard.com", "moneycontrol.com", "entrackr.com", "inc42.com", "linkedin.com"],
+      "purpose": "Secondary/exit reporting, family office mandates, fund LP announcements, executive interviews, and public professional profile verification.",
+      "access_method": "Firecrawl search and scrape of open articles and official family office websites.",
+      "public_availability": "partial",
+      "supported_collection_method": "firecrawl_search_and_scrape",
+      "access_state": "untested",
+      "restrictions_encountered": [
+        "Paywalls on select media articles; LinkedIn frequently blocks/auth-gates scraping."
+      ],
+      "last_access_check": null,
+      "freshness_limitations": "Syndicated wire stories (PTI/IANS/ANI) share one underlying_source_group and do not self-corroborate.",
+      "fallback_route": "company_exchange_filings",
+      "claim_authority": {
+        "liquidity": "third_party_report",
+        "investment_activity": "third_party_report",
+        "professional_profile": "corroborating",
+        "personal_wealth": "third_party_report"
+      }
+    }
+  }
+}

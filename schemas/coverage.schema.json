@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/coverage.schema.json",
+  "title": "State & Region Discovery Coverage Plan",
+  "type": "object",
+  "required": ["run_id", "sector", "geography", "regions", "updated_at"],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": { "type": "string" },
+    "sector": { "type": "string" },
+    "geography": { "type": "string" },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "region",
+          "state",
+          "clusters",
+          "task_id",
+          "status",
+          "queries_attempted",
+          "source_routes_attempted",
+          "companies_discovered",
+          "owners_families_resolved",
+          "threshold_supported_prospects",
+          "candidates_needing_review",
+          "contacts_located",
+          "access_limitations",
+          "incremental_yield"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "region": { "type": "string" },
+          "state": { "type": "string" },
+          "clusters": { "type": "array", "items": { "type": "string" } },
+          "task_id": { "type": "string" },
+          "status": { "type": "string" },
+          "budget_cap_share": { "type": ["object", "null"] },
+          "queries_attempted": { "type": "array", "items": { "type": "string" } },
+          "source_routes_attempted": { "type": "array", "items": { "type": "string" } },
+          "companies_discovered": { "type": "integer", "minimum": 0 },
+          "owners_families_resolved": { "type": "integer", "minimum": 0 },
+          "threshold_supported_prospects": { "type": "integer", "minimum": 0 },
+          "candidates_needing_review": { "type": "integer", "minimum": 0 },
+          "contacts_located": { "type": "integer", "minimum": 0 },
+          "access_limitations": { "type": "array", "items": { "type": "string" } },
+          "incremental_yield": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "updated_at": { "type": "string" }
+  }
+}

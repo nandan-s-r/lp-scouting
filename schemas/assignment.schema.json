@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/assignment.schema.json",
+  "title": "LP Scouting Assignment",
+  "type": "object",
+  "required": [
+    "run_id",
+    "policy_version",
+    "mode",
+    "sector",
+    "normalized_sector",
+    "geography",
+    "prompt",
+    "budget",
+    "created_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": { "type": "string", "minLength": 3 },
+    "policy_version": { "type": "string", "default": "2.0.0" },
+    "mode": {
+      "type": "string",
+      "enum": ["sector_scouting", "reverification", "additional_discovery", "contact_enrichment"]
+    },
+    "sector": { "type": "string", "minLength": 1 },
+    "normalized_sector": { "type": "string", "minLength": 1 },
+    "target_group": { "type": ["string", "null"] },
+    "geography": { "type": "string", "default": "India" },
+    "prompt": { "type": "string", "minLength": 1 },
+    "target_prospects": { "type": ["integer", "null"], "minimum": 1 },
+    "sector_exclusions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "cross_run_policy": {
+      "type": "string",
+      "enum": ["flag_and_retain", "exclude_if_already_published", "unset"],
+      "default": "flag_and_retain"
+    },
+    "budget": {
+      "type": "object",
+      "required": ["max_searches", "max_pages", "max_crawls", "max_credits", "max_tasks"],
+      "additionalProperties": false,
+      "properties": {
+        "max_searches": { "type": "integer", "minimum": 0 },
+        "max_pages": { "type": "integer", "minimum": 0 },
+        "max_crawls": { "type": "integer", "minimum": 0 },
+        "max_credits": { "type": "integer", "minimum": 0 },
+        "max_tasks": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "spreadsheet_id": { "type": ["string", "null"] },
+    "spreadsheet_url": { "type": ["string", "null"] },
+    "spreadsheet_title": { "type": ["string", "null"] },
+    "spreadsheet_update_mode": {
+      "type": "string",
+      "enum": ["new_sheet_per_run", "reuse_same_run", "upsert_existing", "unset"],
+      "default": "new_sheet_per_run"
+    },
+    "unset_parameters": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "created_at": { "type": "string", "format": "date-time" }
+  }
+}

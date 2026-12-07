@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "last_inspected": "2026-12-02T02:01:55+05:30",
+  "firecrawl": {
+    "connected": false,
+    "transport": null,
+    "server_name": "firecrawl",
+    "blocker": "Firecrawl MCP server is not configured in C:\\Users\\srnan\\.gemini\\config\\mcp_config.json or active session tools.",
+    "capabilities": {
+      "search": null,
+      "scrape": null,
+      "map": null,
+      "crawl": null,
+      "crawl_status": null,
+      "parse": null
+    },
+    "supported_schemas": {}
+  },
+  "google_sheets": {
+    "connected": true,
+    "provider": "antigravity-plugins-official/plugin/gsheets",
+    "account": "srnandan.44@gmail.com",
+    "cli": "gsheets",
+    "blocker": null,
+    "capabilities": {
+      "list_spreadsheets": "gsheets readonly list --json",
+      "list_sheets": "gsheets readonly list-sheets <id> --json",
+      "create_spreadsheet": "gsheets mutate create --title <title> --json",
+      "add_sheet": "gsheets mutate add-sheet <id> --title <tab>",
+      "rename_sheet": "gsheets mutate rename-sheet <id> --sheet-id <num> --title <tab>",
+      "read_range": "gsheets readonly read <id> <range> --json",
+      "batch_write": "gsheets mutate batch <id> -f <requests.json>"
+    }
+  }
+}

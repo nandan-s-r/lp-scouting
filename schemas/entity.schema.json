@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/entity.schema.json",
+  "title": "Resolved LP Ecosystem Entity",
+  "type": "object",
+  "required": [
+    "entity_id",
+    "entity_type",
+    "canonical_name",
+    "aliases",
+    "identifiers",
+    "geography",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "entity_id": { "type": "string", "minLength": 3 },
+    "entity_type": {
+      "type": "string",
+      "enum": [
+        "individual",
+        "beneficial_owner",
+        "business_family",
+        "operating_company",
+        "holding_company",
+        "family_investment_company",
+        "family_office",
+        "other_vehicle"
+      ]
+    },
+    "canonical_name": { "type": "string", "minLength": 1 },
+    "aliases": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "identifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cin": { "type": ["string", "null"] },
+        "llpin": { "type": ["string", "null"] },
+        "din": { "type": ["string", "null"] },
+        "sebi_reg": { "type": ["string", "null"] },
+        "domain": { "type": ["string", "null"] },
+        "linkedin_url": { "type": ["string", "null"] },
+        "ticker": { "type": ["string", "null"] }
+      }
+    },
+    "sector": { "type": ["string", "null"] },
+    "geography": { "type": "string" },
+    "city_or_cluster": { "type": ["string", "null"] },
+    "parent_entity_id": { "type": ["string", "null"] },
+    "family_id": { "type": ["string", "null"] },
+    "linked_entity_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "brands": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "is_foreign_mnc_subsidiary": { "type": "boolean", "default": false },
+    "cross_sector_appearances": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}
