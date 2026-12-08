@@ -35,6 +35,26 @@ class ProviderSpec:
 
 
 PROVIDERS: dict[str, ProviderSpec] = {
+    "gemini": ProviderSpec(
+        provider_id="gemini",
+        display_name="Google Gemini (LLM)",
+        env_var="GEMINI_API_KEY",
+        mcp_server_key="gemini",
+        oauth_url=None,
+        npx_package=None,
+        default_monthly_credits=None,
+        notes="Powers Orbit multi-agent reasoning & extraction (gemini-2.5-flash / gemini-2.5-pro).",
+    ),
+    "groq": ProviderSpec(
+        provider_id="groq",
+        display_name="Groq (LLM)",
+        env_var="GROQ_API_KEY",
+        mcp_server_key="groq",
+        oauth_url=None,
+        npx_package=None,
+        default_monthly_credits=None,
+        notes="Ultra-fast LLM inference for Orbit agents (llama-3.3-70b-versatile / qwen-qwq-32b).",
+    ),
     "firecrawl": ProviderSpec(
         provider_id="firecrawl",
         display_name="Firecrawl",

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Orbit — 247 VC LP Scouting Platform</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="orb-dot"></div>
+      <div>
+        <h1>Orbit</h1>
+        <p class="subtitle">247 VC · India LP Scouting Intelligence (Policy v2.0.0)</p>
+      </div>
+    </div>
+    <nav class="nav-tabs" id="nav-tabs">
+      <button class="tab active" data-tab="launchpad">Launchpad &amp; Runs</button>
+      <button class="tab" data-tab="connections">Connections &amp; API Keys</button>
+      <button class="tab" data-tab="inspector">Run Inspector</button>
+      <button class="tab" data-tab="sources">Sources &amp; Rules</button>
+    </nav>
+    <div class="passcode-box" id="passcode-box" hidden>
+      <input type="password" id="passcode-input" placeholder="Team passcode" />
+      <button class="btn-sm" id="save-passcode-btn">Unlock</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="banner" class="banner"></section>
+
+    <!-- TAB 1: LAUNCHPAD & RUNS -->
+    <section id="tab-launchpad" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Start New LP Scouting Run</h2>
+          <p class="muted">Discovers lesser-known Indian promoters, business families &amp; family offices (`Region → State → Cluster`), enforces the &gt;₹150 Cr qualification rule, and writes a new 5-tab Google Sheet per run.</p>
+          <form id="new-run-form" class="form-stack">
+            <div class="row-2">
+              <label>Prospect Sector *
+                <input id="run-sector" required placeholder="e.g. Specialty Chemicals, Auto Components, Textiles" />
+              </label>
+              <label>Target Group (Optional)
+                <input id="run-target-group" placeholder="e.g. Traditional industrial families" />
+              </label>
+            </div>
+            <label>Assignment Prompt
+              <input id="run-prompt" placeholder="Scout lesser-known LP prospects across India" />
+            </label>
+            <div class="row-2">
+              <label>LLM Provider *
+                <select id="run-llm-provider">
+                  <option value="gemini">Google Gemini</option>
+                  <option value="groq">Groq</option>
+                </select>
+              </label>
+              <label>Model
+                <select id="run-llm-model"></select>
+              </label>
+            </div>
+            <div class="row-3">
+              <label>Max Credits
+                <input id="run-max-credits" type="number" value="120" min="1" />
+              </label>
+              <label>Max Searches
+                <input id="run-max-searches" type="number" value="8" min="1" />
+              </label>
+              <label>Max Pages
+                <input id="run-max-pages" type="number" value="20" min="1" />
+              </label>
+            </div>
+            <label>State &amp; Cluster Coverage (Region:State:Cluster, comma-separated)
+              <input id="run-regions" value="West:Maharashtra:Pune-Chakan,South:Tamil Nadu:Chennai-Hosur,North:Haryana:Manesar-Faridabad" />
+            </label>
+            <div class="actions">
+              <button type="submit" class="btn-primary">Launch Multi-Agent Run</button>
+              <span id="launch-status" class="status-msg"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Monthly Credit Ledger &amp; Provider Health</h2>
+          <div id="credit-summary" class="stack-sm"></div>
+          <h3 class="mt">Recent Runs</h3>
+          <div id="runs-list" class="runs-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CONNECTIONS & BYOK KEYS -->
+    <section id="tab-connections" class="tab-panel">
+      <div class="card">
+        <h2>Connections &amp; API Keys (Encrypted in Orbit Vault)</h2>
+        <p class="muted">Team members can post their own <strong>Gemini</strong> or <strong>Groq</strong> LLM keys, <strong>Firecrawl</strong> (1,100/mo), <strong>Tavily</strong>, <strong>Spider Crawl</strong>, <strong>Hyperbrowser</strong> (5,000/mo), and <strong>Google Sheets Service Account JSON</strong>. Stored keys are encrypted at rest and never returned raw.</p>
+        <div id="keys-grid" class="keys-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RUN INSPECTOR -->
+    <section id="tab-inspector" class="tab-panel">
+      <div class="card">
+        <div class="inspector-head">
+          <div>
+            <h2 id="insp-title">Select a run to inspect</h2>
+            <p id="insp-meta" class="muted"></p>
+          </div>
+          <div class="actions">
+            <button id="refresh-run-btn" class="btn-sm">Refresh</button>
+            <button id="publish-run-btn" class="btn-primary">Publish / Verify Google Sheet</button>
+          </div>
+        </div>
+        <div id="insp-sheet-link" class="sheet-banner"></div>
+        <div class="subtabs" id="insp-subtabs">
+          <button class="subtab active" data-sub="prospects">Prospects &amp; Needs Review</button>
+          <button class="subtab" data-sub="contacts">Contacts (6-Level Fallback)</button>
+          <button class="subtab" data-sub="evidence">Evidence Claims</button>
+          <button class="subtab" data-sub="coverage">Coverage &amp; Tasks</button>
+        </div>
+        <div id="insp-body" class="mt"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SOURCES & RULES -->
+    <section id="tab-sources" class="tab-panel">
+      <div class="card">
+        <h2>Public Source Routes &amp; Policy v2.0.0 Guardrails</h2>
+        <div id="sources-table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

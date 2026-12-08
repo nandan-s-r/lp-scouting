@@ -6,6 +6,24 @@ An Antigravity IDE-based **Limited Partner (LP) discovery, evidence verification
 
 ---
 
+## Orbit Web Platform & Render Deployment
+
+**Orbit** (`orbit/`) is the full-stack FastAPI + PostgreSQL/SQLite web platform for team-wide LP scouting, BYOK API key management (**Google Gemini**, **Groq**, **Firecrawl**, **Tavily**, **Spider Crawl**, **Hyperbrowser**, and **Google Sheets Service Account JSON**), and live run inspection.
+
+### Run Orbit Locally
+```powershell
+pip install -r requirements.txt
+uvicorn orbit.app:app --reload --port 8000
+# Open http://localhost:8000
+```
+
+### Deploy to Render (`render.yaml` Blueprint)
+1. Push your repo to GitHub and in Render choose **New > Blueprint**, pointing to this repository (`render.yaml` provisions `orbit-lp-scouting` Web Service + `orbit-db` PostgreSQL + `ORBIT_SECRET_KEY`).
+2. Optionally set `ORBIT_ACCESS_PASSWORD` in Render's Environment tab to lock the web UI behind a team passcode.
+3. Open your `*.onrender.com` URL -> **Connections & API Keys** tab -> paste your **Gemini** or **Groq** key, web provider keys, and **Google Sheets Service Account JSON** (encrypted at rest in Render PostgreSQL).
+
+---
+
 ## Team Quickstart (Clone & Connect Your Own Keys)
 
 ```bash

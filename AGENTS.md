@@ -7,7 +7,7 @@ This workspace is an Antigravity IDE-based **Limited Partner (LP) scouting and f
 - **Lesser-Known Prospects Priority:** Prioritize lesser-known regional/industrial promoters and traditional-business owners discovered via regional associations, chambers, member/exhibitor directories, clusters, export councils, regional press, and filings over famous billionaire lists.
 - **Systematic Geography Hierarchy:** `Region → State → Industrial cluster/district → Business → Owner/family → Potential investing entity → Contact route`.
 - **₹150 Crore Qualification Rule:** Prospect qualifies via EITHER individual/family net worth **> ₹150 crore** OR owned/controlled company net assets **> ₹150 crore** (explicit `capital_qualification` record; never substitute revenue, turnover, gross assets, project cost, funding raised, market cap, or valuation).
-- **Public Web Only & IDE-Only:** Use openly accessible public internet sources via **Firecrawl MCP**; never assume paid Crunchbase, Tracxn, or MCA subscriptions. Do not build websites, dashboards, or web servers.
+- **Public Web Only & Dual Runtime (IDE + Orbit Render Web Platform):** Use openly accessible public internet sources via **Firecrawl MCP** / connected public-web providers (`Firecrawl`, `Tavily`, `Spider`, `Hyperbrowser`); never assume paid Crunchbase, Tracxn, or MCA subscriptions. Supports both Antigravity IDE (`python lp.py`) and the user-authorized **Orbit** full-stack web platform (`orbit/`, deployable on Render).
 
 ## 2. Mandatory Context Loading & Live Pre-Flight
 Load in order before any run:

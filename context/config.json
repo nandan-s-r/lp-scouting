@@ -86,11 +86,13 @@
     "cross_run_overlap_policy": { "status": "confirmed", "value": "flag_and_retain", "confirmed_date": "2026-12-02" }
   },
   "operational_defaults": {
+    "platform_name": "Orbit",
     "batch_size": 5,
     "max_critic_followup_loops": 2,
     "max_task_attempts": 3,
     "stale_evidence_months": 24,
     "no_paid_external_databases": true,
-    "public_web_only_via_firecrawl_mcp": true
+    "public_web_only_via_mcp_or_byok": true,
+    "supported_llm_providers": ["gemini", "groq"]
   }
 }

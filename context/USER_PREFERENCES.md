@@ -14,5 +14,5 @@
 - **Firecrawl MCP & Credit Conservation:**
   - Use Firecrawl strictly through MCP on openly accessible public-web sources (no paid Crunchbase/Tracxn/MCA subscriptions).
   - Monthly ceiling: **1,100 credits** (do not consume in one run; conserve credits via URL/query deduplication, shared cross-run cache, in-flight request sharing, and incremental batching).
-- **Environment Scope:** Antigravity IDE-based research system only (no standalone app, dashboard, or web server).
+- **Environment Scope:** Supports both **Antigravity IDE** (`python lp.py` / `run_workflow`) and the user-authorized **Orbit** full-stack web platform (`orbit/`, FastAPI + PostgreSQL/SQLite, deployable to Render) with BYOK support for **Gemini** and **Groq** LLM API keys, **Firecrawl**, **Tavily**, **Spider Crawl**, **Hyperbrowser**, and **Google Sheets**.
 - **Outreach Policy:** Research and verified contact-route discovery only. Never send outreach or guess contact info.

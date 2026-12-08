@@ -564,3 +564,73 @@ class GSheetsCLIClient:
             if os.path.exists(tmp_path):
                 os.unlink(tmp_path)
 
+
+class GoogleAPISheetsClient:
+    """Direct Google Sheets API v4 client for Render/cloud deployments (Service Account JSON)."""
+
+    SCOPES = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive",
+    ]
+
+    def __init__(self, service_account_info: dict[str, Any]) -> None:
+        from google.oauth2 import service_account
+        from googleapiclient.discovery import build
+
+        creds = service_account.Credentials.from_service_account_info(
+            service_account_info, scopes=self.SCOPES
+        )
+        self.service = build("sheets", "v4", credentials=creds, cache_discovery=False)
+        self.service_account_email = service_account_info.get("client_email", "")
+
+    def create_spreadsheet(self, title: str, tab_names: list[str]) -> dict[str, str]:
+        body = {
+            "properties": {"title": title},
+            "sheets": [{"properties": {"title": name}} for name in tab_names],
+        }
+        created = self.service.spreadsheets().create(body=body).execute()
+        sid = str(created.get("spreadsheetId") or "")
+        url = str(
+            created.get("spreadsheetUrl")
+            or f"https://docs.google.com/spreadsheets/d/{sid}/edit"
+        )
+        if not sid:
+            raise SheetsError(f"Failed to create spreadsheet: {created}")
+        return {"spreadsheet_id": sid, "spreadsheet_url": url}
+
+    def read_tab(self, spreadsheet_id: str, tab_name: str) -> list[list[str]]:
+        try:
+            res = (
+                self.service.spreadsheets()
+                .values()
+                .get(spreadsheetId=spreadsheet_id, range=f"'{tab_name}'!A1:AZ5000")
+                .execute()
+            )
+            values = res.get("values") or []
+            return [[str(c) for c in row] for row in values]
+        except Exception:
+            return []
+
+    def write_tab(self, spreadsheet_id: str, tab_name: str, rows: list[list[str]]) -> None:
+        meta = self.service.spreadsheets().get(spreadsheetId=spreadsheet_id).execute()
+        existing_titles = {
+            s["properties"]["title"] for s in meta.get("sheets", []) if "properties" in s
+        }
+        if tab_name not in existing_titles:
+            self.service.spreadsheets().batchUpdate(
+                spreadsheetId=spreadsheet_id,
+                body={"requests": [{"addSheet": {"properties": {"title": tab_name}}}]},
+            ).execute()
+
+        self.service.spreadsheets().values().clear(
+            spreadsheetId=spreadsheet_id, range=f"'{tab_name}'!A1:AZ5000", body={}
+        ).execute()
+        if rows:
+            self.service.spreadsheets().values().update(
+                spreadsheetId=spreadsheet_id,
+                range=f"'{tab_name}'!A1",
+                valueInputOption="RAW",
+                body={"values": rows},
+            ).execute()
+
+

@@ -30,6 +30,7 @@ SECRET_PATTERNS = [
     re.compile(r"fc_[A-Za-z0-9_-]{12,}"),
     re.compile(r"tvly-[A-Za-z0-9_-]{12,}"),
     re.compile(r"hb_[A-Za-z0-9_-]{12,}"),
+    re.compile(r"gsk_[A-Za-z0-9_-]{16,}"),
     re.compile(r"sk-[A-Za-z0-9_-]{16,}"),
     re.compile(r"AIza[0-9A-Za-z_-]{20,}"),
     re.compile(r"ya29\.[0-9A-Za-z_-]{20,}"),
