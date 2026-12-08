@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Orbit · 247 VC LP Intelligence</title>
+  <title>Orbit · 247 VC</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%230b0d14'/%3E%3Cellipse cx='18' cy='18' rx='13' ry='5.5' transform='rotate(-26 18 18)' fill='none' stroke='%23e4b863' stroke-width='2'/%3E%3Ccircle cx='18' cy='18' r='3' fill='%23e4b863'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=9" />
-  <link rel="stylesheet" href="/static/motion.css?v=9" />
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
+  <link rel="stylesheet" href="/static/motion.css?v=10" />
 </head>
 <body>
   <canvas id="orbit-starfield" class="starfield-canvas" aria-hidden="true"></canvas>
@@ -29,7 +29,7 @@
         </svg>
       </div>
       <div class="card-kicker">247 VC TEAM WORKSPACE</div>
-      <h2>Unlock Orbit Intelligence</h2>
+      <h2>Unlock Orbit</h2>
       <p class="muted">Enter your shared team passcode (<code>ORBIT_ACCESS_PASSWORD</code>) to access encrypted API vaults and scouting runs.</p>
       <form id="unlock-form" class="unlock-form">
         <input type="password" id="unlock-input" placeholder="Enter team passcode..." required />
@@ -45,16 +45,18 @@
       <div class="brand" onclick="switchTab('overview')" role="button" tabindex="0">
         <div class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
-            <circle cx="18" cy="18" r="13" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
+            <g class="orbit-halo-spin">
+              <circle cx="18" cy="18" r="13.5" stroke="currentColor" stroke-opacity="0.34" stroke-width="1.2" stroke-dasharray="2.5 3" />
+              <circle class="orbit-sat" cx="30" cy="12" r="2.1" fill="#34d399" />
+            </g>
             <ellipse class="orbit-ring" cx="18" cy="18" rx="14.5" ry="6.2" transform="rotate(-26 18 18)" stroke="currentColor" stroke-width="1.5" />
-            <ellipse class="orbit-ring-alt" cx="18" cy="18" rx="11" ry="4.5" transform="rotate(34 18 18)" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1" />
-            <circle cx="18" cy="18" r="3" fill="currentColor" />
-            <circle cx="29.5" cy="12" r="1.9" fill="#34d399" />
+            <ellipse class="orbit-ring-alt" cx="18" cy="18" rx="11" ry="4.5" transform="rotate(34 18 18)" stroke="#38bdf8" stroke-opacity="0.78" stroke-width="1.1" />
+            <circle class="orbit-core" cx="18" cy="18" r="3" fill="currentColor" />
           </svg>
         </div>
         <div>
-          <div class="brand-title">Orbit <span class="brand-serif">Intelligence</span></div>
-          <div class="brand-sub">247 VC · POLICY v2.0.0</div>
+          <div class="brand-title shiny-text">Orbit</div>
+          <div class="brand-sub">247 VC · v2.0</div>
         </div>
       </div>
 
@@ -142,7 +144,7 @@
             <div class="hero-copy">
               <div class="hero-eyebrow">
                 <span class="pulse-dot"></span>
-                <span class="shiny-text">ORBIT SPATIAL SCOUTING ENGINE · ACTIVE</span>
+                <span class="shiny-text">ORBIT · 247 VC ACTIVE</span>
               </div>
               <div class="hero-headline" data-blur-text>Discover quiet <span class="serif-em shiny-text">₹150 Cr+</span> industrial families &amp; regional LPs.</div>
               <p class="hero-desc">Cluster-first scouting across Indian manufacturing hubs, chambers of commerce, and export councils — cross-checked by independent verification and published into private 5-tab Google Sheets.</p>
@@ -505,11 +507,11 @@
   <!-- TOAST STACK -->
   <div id="toast-stack" class="toast-stack"></div>
 
-  <script src="/static/india_geo.js?v=9"></script>
-  <script src="/static/india_map.js?v=9"></script>
-  <script src="/static/hierarchy_picker.js?v=9"></script>
-  <script src="/static/motion.js?v=9"></script>
-  <script src="/static/scenes.js?v=9"></script>
-  <script src="/static/app.js?v=9"></script>
+  <script src="/static/india_geo.js?v=10"></script>
+  <script src="/static/india_map.js?v=10"></script>
+  <script src="/static/hierarchy_picker.js?v=10"></script>
+  <script src="/static/motion.js?v=10"></script>
+  <script src="/static/scenes.js?v=10"></script>
+  <script src="/static/app.js?v=10"></script>
 </body>
 </html>

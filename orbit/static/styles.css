@@ -185,7 +185,21 @@ html[data-theme="ivory"] .starfield-canvas { opacity: 0.22; }
   height: 100vh;
 }
 
-.brand { display: flex; align-items: center; gap: 12px; padding: 2px 6px 6px; cursor: pointer; }
+@keyframes orbitHaloSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes orbitRingAltSway {
+  0%, 100% { transform: rotate(34deg) scale(1); }
+  50% { transform: rotate(42deg) scale(1.04); }
+}
+.orbit-halo-spin { transform-origin: 18px 18px; animation: orbitHaloSpin 16s linear infinite; }
+.orbit-ring-alt { transform-origin: 18px 18px; animation: orbitRingAltSway 6s ease-in-out infinite; }
+.orbit-core { transform-origin: 18px 18px; animation: pulseDot 3.2s ease-in-out infinite; }
+
+.brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 8px; cursor: pointer; transition: transform 0.18s ease; }
+.brand:hover { transform: translateX(2px); }
+.brand:hover .orbit-halo-spin { animation-duration: 5s; }
 .brand-mark {
   width: 40px; height: 40px; border-radius: 12px;
   display: grid; place-items: center;
@@ -194,9 +208,8 @@ html[data-theme="ivory"] .starfield-canvas { opacity: 0.22; }
   color: var(--gold);
   box-shadow: inset 0 1px 0 var(--specular), 0 8px 20px rgba(0, 0, 0, 0.28);
 }
-.brand-title { font-weight: 700; font-size: 1.06rem; letter-spacing: -0.02em; }
-.brand-serif { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 1.18rem; color: var(--gold); }
-.brand-sub { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); letter-spacing: 0.08em; margin-top: 2px; }
+.brand-title { font-weight: 700; font-size: 1.24rem; letter-spacing: -0.025em; color: var(--text); }
+.brand-sub { font-size: 0.68rem; color: var(--muted); font-family: var(--mono); letter-spacing: 0.12em; margin-top: 1px; }
 
 .side-nav { display: flex; flex-direction: column; gap: 4px; }
 .nav-btn {
