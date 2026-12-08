@@ -41,9 +41,9 @@
       .india-map-shell { display: grid; grid-template-columns: minmax(320px, 1.18fr) minmax(260px, 0.82fr); gap: 18px; align-items: stretch; }
       @media (max-width: 980px) { .india-map-shell { grid-template-columns: 1fr; } }
       .india-map-stage {
-        position: relative; border-radius: 16px; border: 1px solid var(--border); overflow: hidden;
-        background: radial-gradient(circle at 52% 48%, #161d26 0%, #0b1016 74%, #070a0f 100%);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 18px 46px rgba(0,0,0,0.46);
+        position: relative; border-radius: 14px; border: 1px solid var(--border); overflow: hidden;
+        background: radial-gradient(circle at 52% 48%, #141519 0%, #0b0b0e 76%, #070709 100%);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 14px 36px rgba(0,0,0,0.42);
       }
       .india-map-toolbar {
         position: relative; z-index: 4; display: flex; justify-content: space-between;
@@ -53,33 +53,33 @@
       .map-pill {
         display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
         border-radius: 999px; font-size: 0.72rem; font-family: var(--mono);
-        background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
-        color: #cbd5e1; cursor: pointer; transition: all 0.16s ease;
+        background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+        color: #a1a1aa; cursor: pointer; transition: all 0.16s ease;
       }
-      .map-pill:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
-      .map-pill.active { background: rgba(228,184,99,0.18); border-color: rgba(228,184,99,0.55); color: #f8fafc; }
+      .map-pill:hover { border-color: rgba(255,255,255,0.28); color: #fff; }
+      .map-pill.active { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.34); color: #fafafa; }
       .map-pill-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
       .india-canvas-wrap { position: relative; width: 100%; max-width: 560px; margin: 6px auto 10px; aspect-ratio: 708 / 770; user-select: none; }
       .india-svg-geo { width: 100%; height: 100%; display: block; }
       .india-states-group { filter: drop-shadow(0 12px 26px rgba(0,0,0,0.68)); }
       .india-state {
-        fill: url(#indiaLandGrad); stroke: rgba(186, 204, 224, 0.28); stroke-width: 0.72;
+        fill: url(#indiaLandGrad); stroke: rgba(255, 255, 255, 0.16); stroke-width: 0.72;
         cursor: pointer; transition: fill 0.18s ease, stroke 0.18s ease, opacity 0.18s ease;
       }
-      .india-state:hover { fill: #2f3a47; stroke: rgba(228, 184, 99, 0.65); stroke-width: 1.1; }
+      .india-state:hover { fill: #2c2e35; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.05; }
       .india-state.dimmed { opacity: 0.35; }
-      .india-state.armed[data-region="north"] { fill: rgba(59, 130, 246, 0.22); stroke: rgba(96, 165, 250, 0.55); }
-      .india-state.armed[data-region="west"] { fill: rgba(249, 115, 22, 0.20); stroke: rgba(251, 146, 60, 0.55); }
-      .india-state.armed[data-region="south"] { fill: rgba(16, 185, 129, 0.20); stroke: rgba(52, 211, 153, 0.55); }
-      .india-state.armed[data-region="east"] { fill: rgba(168, 85, 247, 0.20); stroke: rgba(192, 132, 252, 0.55); }
-      .india-neighbor { fill: #12171e; stroke: rgba(148, 163, 184, 0.14); stroke-width: 0.8; pointer-events: none; }
+      .india-state.armed[data-region="north"] { fill: rgba(59, 130, 246, 0.18); stroke: rgba(96, 165, 250, 0.50); }
+      .india-state.armed[data-region="west"] { fill: rgba(249, 115, 22, 0.17); stroke: rgba(251, 146, 60, 0.50); }
+      .india-state.armed[data-region="south"] { fill: rgba(16, 185, 129, 0.17); stroke: rgba(52, 211, 153, 0.50); }
+      .india-state.armed[data-region="east"] { fill: rgba(168, 85, 247, 0.17); stroke: rgba(192, 132, 252, 0.50); }
+      .india-neighbor { fill: #111216; stroke: rgba(255, 255, 255, 0.08); stroke-width: 0.75; pointer-events: none; }
       .india-sea-label {
         font-family: var(--serif), Georgia, serif; font-style: italic; font-size: 15px;
-        fill: rgba(148, 178, 208, 0.36); letter-spacing: 0.06em; pointer-events: none;
+        fill: rgba(161, 161, 170, 0.28); letter-spacing: 0.06em; pointer-events: none;
       }
-      .india-geo-label { font-family: var(--mono); font-size: 10.5px; fill: rgba(203, 213, 225, 0.35); letter-spacing: 0.1em; pointer-events: none; }
+      .india-geo-label { font-family: var(--mono); font-size: 10.5px; fill: rgba(161, 161, 170, 0.28); letter-spacing: 0.1em; pointer-events: none; }
       .india-arc {
-        fill: none; stroke: rgba(228, 184, 99, 0.44); stroke-width: 1.3;
+        fill: none; stroke: rgba(255, 255, 255, 0.24); stroke-width: 1.1;
         stroke-dasharray: 4 5; animation: orbitArcFlow 14s linear infinite;
       }
       @keyframes orbitArcFlow { to { stroke-dashoffset: -120; } }
@@ -98,8 +98,8 @@
         box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65); transition: all 0.2s ease;
       }
       .india-pin.armed .pin-capsule {
-        border-color: rgba(228, 184, 99, 0.88);
-        box-shadow: 0 0 0 2px rgba(228, 184, 99, 0.24), 0 6px 18px rgba(0, 0, 0, 0.78);
+        border-color: rgba(255, 255, 255, 0.82);
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.78);
       }
       .pin-orb { width: 9.5px; height: 9.5px; border-radius: 50%; position: relative; }
       .pin-orb::after {
@@ -120,7 +120,7 @@
       .pin-pos-top .pin-name { bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); }
       .pin-pos-left .pin-name { right: calc(100% + 5px); top: 50%; transform: translateY(-50%); }
       .pin-pos-right .pin-name { left: calc(100% + 5px); top: 50%; transform: translateY(-50%); }
-      .india-pin.armed .pin-name { color: #fde68a; }
+      .india-pin.armed .pin-name { color: #ffffff; }
       .india-side-card {
         display: flex; flex-direction: column; gap: 12px;
         background: var(--panel-alt); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
@@ -251,9 +251,9 @@
             <svg class="india-svg-geo" viewBox="-14 -16 708 770" preserveAspectRatio="xMidYMid meet">
               <defs>
                 <linearGradient id="indiaLandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#2c3540" />
-                  <stop offset="55%" stop-color="#232a34" />
-                  <stop offset="100%" stop-color="#1a2028" />
+                  <stop offset="0%" stop-color="#262830" />
+                  <stop offset="55%" stop-color="#1f2027" />
+                  <stop offset="100%" stop-color="#17181d" />
                 </linearGradient>
               </defs>
               ${neighborSvg}

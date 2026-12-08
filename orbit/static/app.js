@@ -140,7 +140,7 @@ function initStarfield() {
 
       ctx.beginPath();
       ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-      ctx.fillStyle = a.gold ? "rgba(228,184,99,0.55)" : "rgba(56,189,248,0.35)";
+      ctx.fillStyle = a.gold ? "rgba(255,255,255,0.28)" : "rgba(161,161,170,0.16)";
       ctx.fill();
 
       for (let j = i + 1; j < nodes.length; j++) {
@@ -152,7 +152,7 @@ function initStarfield() {
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = `rgba(228,184,99,${(1 - d2 / 24000) * 0.14})`;
+          ctx.strokeStyle = `rgba(255,255,255,${(1 - d2 / 24000) * 0.055})`;
           ctx.lineWidth = 0.7;
           ctx.stroke();
         }

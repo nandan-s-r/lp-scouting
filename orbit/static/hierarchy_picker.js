@@ -765,7 +765,7 @@
 .ohp-state-toggle.is-checked {
   background: var(--gold);
   border-color: var(--gold);
-  color: #0b0d13;
+  color: var(--bg);
 }
 .ohp-state-toggle.is-partial {
   background: var(--gold-dim);
