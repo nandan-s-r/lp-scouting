@@ -11,6 +11,7 @@ const state = {
   activeSubtab: "prospects",
   passcode: localStorage.getItem("orbit_passcode") || "",
   theme: localStorage.getItem("orbit_theme") || "obsidian",
+  introDismissed: sessionStorage.getItem("orbit_intro_dismissed") === "1",
   pollTimer: null,
   selectedRegions: [
     { region: "West India", state: "Maharashtra", clusters: ["Mumbai", "Pune", "Chakan"] },
@@ -870,9 +871,17 @@ async function boot() {
 
   document.getElementById("passcode-box").hidden = !authInfo.auth_required;
   if (authInfo.auth_required && !authInfo.unlocked) {
-    document.getElementById("unlock-overlay").hidden = false;
+    if (!state.introDismissed) {
+      document.getElementById("entry-landing").hidden = false;
+      document.getElementById("unlock-overlay").hidden = true;
+    } else {
+      document.getElementById("entry-landing").hidden = true;
+      document.getElementById("unlock-overlay").hidden = false;
+      document.getElementById("unlock-input")?.focus();
+    }
     return;
   }
+  document.getElementById("entry-landing").hidden = true;
   document.getElementById("unlock-overlay").hidden = true;
 
   state.overview = await api("/api/overview");
@@ -954,7 +963,27 @@ async function init() {
     }
   });
 
+  document.getElementById("enter-orbit-btn").addEventListener("click", () => {
+    const landing = document.getElementById("entry-landing");
+    if (!landing || landing.hidden) return;
+    state.introDismissed = true;
+    sessionStorage.setItem("orbit_intro_dismissed", "1");
+    landing.classList.add("is-exiting");
+    setTimeout(() => {
+      landing.hidden = true;
+      landing.classList.remove("is-exiting");
+      document.getElementById("unlock-overlay").hidden = false;
+      document.getElementById("unlock-input")?.focus();
+    }, 280);
+  });
+
   document.addEventListener("keydown", (e) => {
+    const landing = document.getElementById("entry-landing");
+    if (e.key === "Enter" && landing && !landing.hidden) {
+      e.preventDefault();
+      document.getElementById("enter-orbit-btn")?.click();
+      return;
+    }
     if (e.key === "Escape") closeDrawer();
     const inField = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
     if (inField) return;
