@@ -93,6 +93,8 @@ def test_orbit_encrypted_keys_passcode_and_gemini_groq_api(
     home = client.get("/")
     assert home.status_code == 200
     assert "Orbit" in home.text
+    assert "Orbit <span class=\"brand-serif\">Intelligence</span>" not in home.text
+    assert "no-store" in (home.headers.get("cache-control") or "")
     assert "app.js" in home.text
     assert client.get("/static/styles.css").status_code == 200
     assert client.get("/static/india_geo.js").status_code == 200
