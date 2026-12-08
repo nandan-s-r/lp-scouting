@@ -37,11 +37,14 @@ from harness.publisher import publish_run_to_sheets
 from harness.registry import RegistryManager
 from harness.source_routing import SourceRegistry
 from harness.state import RunStateStore
+from harness.terminal import TerminalApp, configure_firecrawl_mcp
 from harness.validator import validate_run_records
+from integrations.connections import configure_provider_mcp, inspect_all_providers, load_dotenv, save_dotenv_key
 from integrations.firecrawl_adapter import (
     FirecrawlAccessRestrictedError,
     FirecrawlAdapter,
     inspect_tools,
+    redact_secrets,
 )
 from integrations.sheets_adapter import (
     GSheetsCLIClient,
@@ -698,3 +701,80 @@ def test_cross_process_reservations_barriers_resume_and_blocked_source(tmp_path:
 
     assert sanitize_cell_value("=cmd|calc") == "'=cmd|calc"
     assert generate_run_summary(ws, "run_chem_01")
+
+
+def test_terminal_app_wizards_and_firecrawl_config_merge(tmp_path: Path) -> None:
+    ws = _create_temp_workspace(tmp_path)
+    mcp_cfg = tmp_path / "mcp_config.json"
+    mcp_cfg.write_text(
+        json.dumps({"mcpServers": {"existing-tool": {"url": "https://example.com/mcp"}}}),
+        encoding="utf-8",
+    )
+    configure_firecrawl_mcp(mcp_cfg, mode="oauth")
+    saved_mcp = json.loads(mcp_cfg.read_text(encoding="utf-8"))
+    assert "existing-tool" in saved_mcp["mcpServers"]
+    assert saved_mcp["mcpServers"]["firecrawl"]["url"] == "https://mcp.firecrawl.dev/v2/mcp-oauth"
+
+    answers = iter(
+        [
+            "120", "8", "20", "0", "250", "",  # action_configure_limits
+            "Textiles", "Traditional spinning mill promoters", "", "",  # action_init_run_wizard
+        ]
+    )
+    app = TerminalApp(
+        ws,
+        probe_live=False,
+        input_fn=lambda _: next(answers),
+        mcp_config_path=mcp_cfg,
+    )
+    pf = app.render_dashboard()
+    assert pf["ok"] is True
+    app.render_architecture()
+    app.action_inspect_sources()
+
+    cfg = app.action_configure_limits()
+    assert cfg["credit_policy"]["approved_per_run_policy"]["per_run_cap"] == 120
+
+    assignment = app.action_init_run_wizard()
+    store = RunStateStore(ws, assignment["run_id"])
+    cov = store.load_coverage()
+    assert cov is not None and len(cov["regions"]) == 3
+    app.action_inspect_run(assignment["run_id"])
+
+
+def test_multi_provider_connections_and_hyperbrowser_5000_ledger(tmp_path: Path) -> None:
+    ws = _create_temp_workspace(tmp_path)
+    mcp_cfg = tmp_path / "mcp_config.json"
+
+    # Save keys for Firecrawl, Tavily, Spider, Hyperbrowser in local .env & register stdio MCPs
+    save_dotenv_key(ws / ".env", "TAVILY_API_KEY", "tvly-fixture-secret-123456")
+    save_dotenv_key(ws / ".env", "SPIDER_API_KEY", "sk-fixture-spider-1234567890")
+    save_dotenv_key(ws / ".env", "HYPERBROWSER_API_KEY", "hb_fixture-hyper-1234567890")
+    configure_provider_mcp(mcp_cfg, provider_id="tavily", mode="stdio", api_key="tvly-fixture-secret-123456")
+    configure_provider_mcp(mcp_cfg, provider_id="spider", mode="stdio", api_key="sk-fixture-spider-1234567890")
+    configure_provider_mcp(mcp_cfg, provider_id="hyperbrowser", mode="stdio", api_key="hb_fixture-hyper-1234567890")
+
+    env_loaded = load_dotenv(ws / ".env")
+    assert env_loaded["TAVILY_API_KEY"] == "tvly-fixture-secret-123456"
+
+    statuses = inspect_all_providers(ws, mcp_cfg)
+    assert statuses["tavily"]["api_key_configured"] is True
+    assert statuses["tavily"]["mcp_configured"] is True
+    assert statuses["spider"]["mcp_configured"] is True
+    assert statuses["hyperbrowser"]["mcp_configured"] is True
+    assert statuses["hyperbrowser"]["default_monthly_credits"] == 5000
+    assert "tvly-fixture" not in statuses["tavily"]["masked_key"] or "..." in statuses["tavily"]["masked_key"]
+
+    # Secret redaction scrubs Tavily, Spider, and Hyperbrowser tokens too
+    scrubbed = redact_secrets("tvly-abc1234567890123 hb_xyz1234567890123 sk-1234567890abcdef1234")
+    assert scrubbed == "[REDACTED_SECRET] [REDACTED_SECRET] [REDACTED_SECRET]"
+
+    # CreditLedger tracks Hyperbrowser 5,000/month separately from Firecrawl 1,100/month
+    ledger = CreditLedger(ws)
+    snap = ledger.snapshot()
+    assert snap["providers"]["firecrawl"]["monthly_ceiling_credits"] == 1100
+    assert snap["providers"]["hyperbrowser"]["monthly_ceiling_credits"] == 5000
+    ledger.record_provider_usage("hyperbrowser", actual_reported=250)
+    snap2 = ledger.snapshot()
+    assert snap2["providers"]["hyperbrowser"]["remaining_allowance_estimate"] == 4750
+    assert snap2["providers"]["firecrawl"]["remaining_allowance_estimate"] == 1100

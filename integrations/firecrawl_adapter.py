@@ -28,6 +28,9 @@ NOT_FOUND_MARKERS = ("404", "page not found", "not found")
 
 SECRET_PATTERNS = [
     re.compile(r"fc_[A-Za-z0-9_-]{12,}"),
+    re.compile(r"tvly-[A-Za-z0-9_-]{12,}"),
+    re.compile(r"hb_[A-Za-z0-9_-]{12,}"),
+    re.compile(r"sk-[A-Za-z0-9_-]{16,}"),
     re.compile(r"AIza[0-9A-Za-z_-]{20,}"),
     re.compile(r"ya29\.[0-9A-Za-z_-]{20,}"),
     re.compile(r"(?i)bearer\s+[A-Za-z0-9._-]{16,}"),
@@ -94,7 +97,14 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=2, ensure_ascii=False)
-        os.replace(tmp_name, path)
+        for attempt in range(8):
+            try:
+                os.replace(tmp_name, path)
+                return
+            except PermissionError:
+                if attempt == 7:
+                    raise
+                time.sleep(0.02 * (attempt + 1))
     finally:
         if os.path.exists(tmp_name):
             os.unlink(tmp_name)
@@ -265,8 +275,8 @@ class FirecrawlAdapter:
     def _ensure_ready(self, spec: FirecrawlToolSpec | None, capability_name: str) -> FirecrawlToolSpec:
         if not self.capabilities.is_connected or self.tool_caller is None:
             raise FirecrawlNotConnectedError(
-                "Firecrawl MCP server is not connected. Configure it in "
-                "C:\\Users\\srnan\\.gemini\\config\\mcp_config.json before running live research."
+                "Firecrawl MCP server is not connected. Configure it via `python lp.py` "
+                "(or in ~/.gemini/config/mcp_config.json) before running live research."
             )
         if spec is None:
             raise FirecrawlNotConnectedError(

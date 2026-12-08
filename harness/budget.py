@@ -13,16 +13,22 @@ class BudgetExceededError(RuntimeError):
 
 
 class CreditLedger:
-    """Persistent cross-run ledger for the 1,100-credit monthly Firecrawl allowance."""
+    """Persistent cross-run ledger for Firecrawl (1,100/mo), Hyperbrowser (5,000/mo), Tavily, and Spider."""
 
     DEFAULT_CEILING = 1100
+    DEFAULT_PROVIDER_CEILINGS = {
+        "firecrawl": 1100,
+        "hyperbrowser": 5000,
+        "tavily": None,
+        "spider": None,
+    }
 
     def __init__(self, workspace_root: Path) -> None:
         self.ledger_path = workspace_root / "registry" / "credit_ledger.json"
         self._lock_path = workspace_root / "registry" / ".credit_ledger.lock"
         if not self.ledger_path.exists():
             initial = {
-                "schema_version": "2.0.0",
+                "schema_version": "2.1.0",
                 "provider": "firecrawl_mcp",
                 "monthly_ceiling_credits": self.DEFAULT_CEILING,
                 "provider_balance": {
@@ -30,6 +36,17 @@ class CreditLedger:
                     "remaining_credits": None,
                     "last_checked": None,
                     "billing_cycle_note": "Billing cycle reset date is not assumed to be calendar day 1; reconcile with provider when available.",
+                },
+                "providers": {
+                    pid: {
+                        "monthly_ceiling_credits": ceil,
+                        "actual_reported_credits": 0,
+                        "estimated_credits": 0,
+                        "reserved_credits": 0,
+                        "reconciliation_adjustments": 0,
+                        "remaining_allowance_estimate": ceil,
+                    }
+                    for pid, ceil in self.DEFAULT_PROVIDER_CEILINGS.items()
                 },
                 "totals": {
                     "actual_reported_credits": 0,
@@ -45,9 +62,83 @@ class CreditLedger:
                 if not self.ledger_path.exists():
                     atomic_write_json(self.ledger_path, initial)
 
+    def _ensure_providers_block(self, data: dict[str, Any]) -> None:
+        providers = data.setdefault("providers", {})
+        for pid, ceil in self.DEFAULT_PROVIDER_CEILINGS.items():
+            if pid not in providers:
+                providers[pid] = {
+                    "monthly_ceiling_credits": ceil,
+                    "actual_reported_credits": 0,
+                    "estimated_credits": 0,
+                    "reserved_credits": 0,
+                    "reconciliation_adjustments": 0,
+                    "remaining_allowance_estimate": ceil,
+                }
+
     def snapshot(self) -> dict[str, Any]:
         with _ProcessFileLock(self._lock_path):
-            return read_json(self.ledger_path)
+            data = read_json(self.ledger_path)
+            self._ensure_providers_block(data)
+            return data
+
+    def set_provider_ceiling(self, provider_id: str, monthly_credits: int | None) -> dict[str, Any]:
+        with _ProcessFileLock(self._lock_path):
+            data = read_json(self.ledger_path)
+            self._ensure_providers_block(data)
+            p = data["providers"].setdefault(
+                provider_id,
+                {
+                    "monthly_ceiling_credits": monthly_credits,
+                    "actual_reported_credits": 0,
+                    "estimated_credits": 0,
+                    "reserved_credits": 0,
+                    "reconciliation_adjustments": 0,
+                    "remaining_allowance_estimate": monthly_credits,
+                },
+            )
+            p["monthly_ceiling_credits"] = monthly_credits
+            if monthly_credits is None:
+                p["remaining_allowance_estimate"] = None
+            else:
+                used = (
+                    int(p["actual_reported_credits"])
+                    + int(p["estimated_credits"])
+                    + int(p["reserved_credits"])
+                    + int(p["reconciliation_adjustments"])
+                )
+                p["remaining_allowance_estimate"] = max(0, int(monthly_credits) - used)
+            if provider_id == "firecrawl" and monthly_credits is not None:
+                data["monthly_ceiling_credits"] = int(monthly_credits)
+                self._recompute_remaining(data)
+            atomic_write_json(self.ledger_path, data)
+            return data
+
+    def record_provider_usage(
+        self,
+        provider_id: str,
+        *,
+        actual_reported: int = 0,
+        estimated: int = 0,
+    ) -> dict[str, Any]:
+        if provider_id == "firecrawl":
+            return self.record_usage("shared", actual_reported=actual_reported, estimated=estimated)
+        with _ProcessFileLock(self._lock_path):
+            data = read_json(self.ledger_path)
+            self._ensure_providers_block(data)
+            p = data["providers"][provider_id]
+            p["actual_reported_credits"] += int(actual_reported)
+            p["estimated_credits"] += int(estimated)
+            ceil = p.get("monthly_ceiling_credits")
+            if ceil is not None:
+                used = (
+                    int(p["actual_reported_credits"])
+                    + int(p["estimated_credits"])
+                    + int(p["reserved_credits"])
+                    + int(p["reconciliation_adjustments"])
+                )
+                p["remaining_allowance_estimate"] = max(0, int(ceil) - used)
+            atomic_write_json(self.ledger_path, data)
+            return data
 
     @staticmethod
     def _recompute_remaining(data: dict[str, Any]) -> int:

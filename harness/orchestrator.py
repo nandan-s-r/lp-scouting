@@ -22,6 +22,7 @@ from harness.state import (
     utc_now,
 )
 from harness.validator import validate_run_records
+from integrations.connections import inspect_all_providers
 from integrations.firecrawl_adapter import inspect_tools
 from integrations.sheets_adapter import GSheetsCLIClient, build_spreadsheet_title
 
@@ -157,12 +158,16 @@ def probe_live_connectivity(
     else:
         firecrawl_detail = "Firecrawl MCP server is not configured in ~/.gemini/config/mcp_config.json and no firecrawl_* tools are active."
 
+    providers_status = inspect_all_providers(workspace_root)
+    firecrawl_env_ok = providers_status["firecrawl"]["api_key_configured"]
+
     return {
         "firecrawl_connected": bool(firecrawl_ok),
-        "firecrawl_configured": firecrawl_configured,
+        "firecrawl_configured": firecrawl_configured or firecrawl_env_ok,
         "firecrawl_detail": firecrawl_detail,
         "google_sheets_connected": bool(sheets_ok),
         "google_sheets_detail": sheets_detail,
+        "providers": providers_status,
     }
 
 
@@ -222,6 +227,7 @@ def run_preflight(
         "firecrawl_detail": conn["firecrawl_detail"],
         "google_sheets_connected": conn["google_sheets_connected"],
         "google_sheets_detail": conn["google_sheets_detail"],
+        "providers": conn.get("providers", {}),
         "blockers": blockers,
         "capital_qualification_rule": cfg.get("capital_qualification_rule"),
         "credit_ledger_summary": {

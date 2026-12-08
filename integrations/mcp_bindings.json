@@ -1,11 +1,12 @@
 {
-  "schema_version": "1.0.0",
-  "last_inspected": "2026-12-02T02:01:55+05:30",
+  "schema_version": "2.0.0",
+  "last_inspected": "2026-12-08T10:45:00+05:30",
+  "note": "Runtime connectivity is probed live by `python -m harness.cli preflight` / `python lp.py`, never inferred solely from static flags.",
   "firecrawl": {
     "connected": false,
     "transport": null,
     "server_name": "firecrawl",
-    "blocker": "Firecrawl MCP server is not configured in C:\\Users\\srnan\\.gemini\\config\\mcp_config.json or active session tools.",
+    "blocker": "Configure `firecrawl` per teammate via `python lp.py` -> [1] Connections & API Keys Hub.",
     "capabilities": {
       "search": null,
       "scrape": null,
@@ -17,9 +18,9 @@
     "supported_schemas": {}
   },
   "google_sheets": {
-    "connected": true,
+    "connected": false,
     "provider": "antigravity-plugins-official/plugin/gsheets",
-    "account": "srnandan.44@gmail.com",
+    "account": "per-user-oauth",
     "cli": "gsheets",
     "blocker": null,
     "capabilities": {

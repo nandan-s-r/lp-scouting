@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "provider": "firecrawl_mcp",
   "monthly_ceiling_credits": 1100,
   "provider_balance": {
@@ -7,6 +7,40 @@
     "remaining_credits": null,
     "last_checked": null,
     "billing_cycle_note": "Billing cycle start date is not assumed to be calendar day 1; reconcile with provider when available."
+  },
+  "providers": {
+    "firecrawl": {
+      "monthly_ceiling_credits": 1100,
+      "actual_reported_credits": 0,
+      "estimated_credits": 0,
+      "reserved_credits": 0,
+      "reconciliation_adjustments": 0,
+      "remaining_allowance_estimate": 1100
+    },
+    "hyperbrowser": {
+      "monthly_ceiling_credits": 5000,
+      "actual_reported_credits": 0,
+      "estimated_credits": 0,
+      "reserved_credits": 0,
+      "reconciliation_adjustments": 0,
+      "remaining_allowance_estimate": 5000
+    },
+    "tavily": {
+      "monthly_ceiling_credits": null,
+      "actual_reported_credits": 0,
+      "estimated_credits": 0,
+      "reserved_credits": 0,
+      "reconciliation_adjustments": 0,
+      "remaining_allowance_estimate": null
+    },
+    "spider": {
+      "monthly_ceiling_credits": null,
+      "actual_reported_credits": 0,
+      "estimated_credits": 0,
+      "reserved_credits": 0,
+      "reconciliation_adjustments": 0,
+      "remaining_allowance_estimate": null
+    }
   },
   "totals": {
     "actual_reported_credits": 0,

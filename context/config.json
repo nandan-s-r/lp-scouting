@@ -78,7 +78,7 @@
     "preferred_llm_or_extra_api": { "status": "unset", "value": null },
     "existing_google_sheets_access": {
       "status": "confirmed",
-      "value": "antigravity-plugins-official/plugin/gsheets (srnandan.44@gmail.com)",
+      "value": "antigravity-plugins-official/plugin/gsheets (per-user OAuth login)",
       "confirmed_date": "2026-12-02"
     },
     "firecrawl_mcp_access": { "status": "unset", "value": null },

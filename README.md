@@ -6,6 +6,22 @@ An Antigravity IDE-based **Limited Partner (LP) discovery, evidence verification
 
 ---
 
+## Team Quickstart (Clone & Connect Your Own Keys)
+
+```bash
+git clone https://github.com/nandan-s-r/lp-scouting.git
+cd lp-scouting
+pip install -r requirements.txt
+python lp.py
+```
+
+1. Open **`[1] Connections & API Keys Hub`** inside `python lp.py` to add your own **Firecrawl**, **Tavily**, **Spider Crawl**, and **Hyperbrowser** API keys (saved strictly to your local git-ignored `.env`, or copied from `.env.example`), and optionally register their MCP servers in `~/.gemini/config/mcp_config.json`.
+2. Press **`6`** in the hub to live-test your saved API keys.
+3. For **Google Sheets**, install & sign in to the **Google Sheets** plugin (`gsheets`) in Antigravity IDE (or set `GOOGLE_SHEETS_CREDENTIALS_PATH` in `.env`), then verify with `python lp.py --view dashboard`.
+4. Press **`2`** in `python lp.py` to set your approved per-run credit cap, then run `python -m pytest tests/test_lp_system.py -v` to verify your setup.
+
+---
+
 ## Core Policy v2.0.0 Rules
 
 - **₹150 Crore Qualification Rule:** Prospects qualify via EITHER individual/family net worth **> ₹150 crore** OR owned/controlled company net assets **> ₹150 crore** (never revenue, turnover, gross assets, project cost, funding raised, market cap, or valuation). Passing the threshold does not prove willingness, liquidity, eligibility, or ₹1 Cr commitment ability.
@@ -16,10 +32,34 @@ An Antigravity IDE-based **Limited Partner (LP) discovery, evidence verification
 
 ---
 
-## Setup & CLI Commands
+## Interactive Terminal (Recommended Entry Point)
 
-1. **Firecrawl MCP:** Configure `firecrawl` in `C:\Users\srnan\.gemini\config\mcp_config.json` using [mcp_config.example.json](file:///c:/Users/srnan/OneDrive/Desktop/LP/integrations/mcp_config.example.json) (Streamable HTTP OAuth) or `npx -y firecrawl-mcp`. Never store API keys in tracked files.
-2. **Google Sheets (`gsheets` plugin):** Already installed & authenticated (`srnandan.44@gmail.com`).
+Launch the guided terminal inside Antigravity IDE or PowerShell to inspect live connectivity, understand the 18-agent pipeline, configure Firecrawl MCP, approve credit limits, initialize runs, inspect/resume runs, and run self-tests:
+
+```powershell
+python lp.py
+# or
+python -m harness.cli terminal --workspace .
+
+# Quick single-screen views:
+python lp.py --view dashboard
+python lp.py --view architecture
+python lp.py --view sources
+```
+
+---
+
+## Setup & Multi-Provider Connections
+
+Run `python lp.py` and select **`[1] Connections & API Keys Hub`** to connect your own keys safely (stored ONLY in git-ignored `.env`, or registered in `~/.gemini/config/mcp_config.json` outside the repo):
+
+- **Firecrawl** (`FIRECRAWL_API_KEY` or OAuth MCP — `1,100 credits / month` default ceiling)
+- **Tavily** (`TAVILY_API_KEY` or `tavily-mcp`)
+- **Spider Crawl** (`SPIDER_API_KEY` or `spider-cloud-mcp`)
+- **Hyperbrowser** (`HYPERBROWSER_API_KEY` or `hyperbrowser-mcp` — `5,000 credits / month` default ceiling)
+- **Google Sheets** (Antigravity `gsheets` plugin or `GOOGLE_SHEETS_CREDENTIALS_PATH`)
+
+See [integrations/mcp_config.example.json](integrations/mcp_config.example.json) and [.env.example](.env.example) for the full multi-provider templates. Never store API keys in tracked files.
 
 ```powershell
 # Probe live connectivity, context, sources, and credit ledger

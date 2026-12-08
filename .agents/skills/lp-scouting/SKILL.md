@@ -12,7 +12,7 @@ Activate this skill whenever the user asks to scout LPs in a sector, resume an i
 
 ## Step 1: Preflight & Context Check
 1. Read `context/FUND.md`, `context/RESEARCH_RULES.md`, `context/USER_PREFERENCES.md`, and `context/OPEN_QUESTIONS.md`.
-2. Run:
+2. Run (or open the interactive terminal via `python lp.py`):
    ```powershell
    python -m harness.cli preflight --workspace .
    ```

@@ -20,6 +20,7 @@ from harness.publisher import prepare_publication_package
 from harness.registry import RegistryManager
 from harness.source_routing import SourceRegistry
 from harness.state import RunStateStore, read_json
+from harness.terminal import TerminalApp
 from harness.validator import validate_run_records
 
 
@@ -35,6 +36,15 @@ def _build_parser() -> argparse.ArgumentParser:
 
     pf_p = sub.add_parser("preflight", parents=[common_sub], help="Probe live connectivity and load context")
     pf_p.add_argument("--no-live-probe", action="store_true", help="Skip live CLI/network probes")
+
+    term_p = sub.add_parser("terminal", parents=[common_sub], help="Launch interactive 247 VC LP Scouting Terminal")
+    term_p.add_argument("--no-live-probe", action="store_true", help="Skip live CLI/network probes")
+    term_p.add_argument(
+        "--view",
+        choices=["interactive", "dashboard", "architecture", "sources"],
+        default="interactive",
+        help="Run interactive menu or render a single view",
+    )
 
     limits_p = sub.add_parser("set-limits", parents=[common_sub], help="Persist approved per-run limits in context/config.json")
     limits_p.add_argument("--max-searches", type=int, required=True)
@@ -96,6 +106,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "preflight":
         print(json.dumps(run_preflight(ws, probe_live=not args.no_live_probe), indent=2))
         return 0
+
+    if args.command == "terminal":
+        app = TerminalApp(ws, probe_live=not args.no_live_probe)
+        if args.view == "dashboard":
+            app.render_dashboard()
+            return 0
+        if args.view == "architecture":
+            app.render_architecture()
+            return 0
+        if args.view == "sources":
+            app.action_inspect_sources()
+            return 0
+        return app.run_interactive()
 
     if args.command == "set-limits":
         cfg = persist_run_limits(

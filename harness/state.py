@@ -78,6 +78,18 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _replace_with_retry(src: str, dst: Path, retries: int = 8) -> None:
+    """Retry os.replace briefly on Windows WinError 5 (transient AV/reader file handle)."""
+    for attempt in range(retries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == retries - 1:
+                raise
+            time.sleep(0.02 * (attempt + 1))
+
+
 def atomic_write_json(path: Path, data: Any) -> None:
     """Write JSON atomically via temp file + os.replace."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +100,7 @@ def atomic_write_json(path: Path, data: Any) -> None:
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 json.dump(data, handle, indent=2, ensure_ascii=False)
-            os.replace(tmp_name, path)
+            _replace_with_retry(tmp_name, path)
         finally:
             if os.path.exists(tmp_name):
                 os.unlink(tmp_name)
@@ -103,7 +115,7 @@ def atomic_write_text(path: Path, content: str) -> None:
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 handle.write(content)
-            os.replace(tmp_name, path)
+            _replace_with_retry(tmp_name, path)
         finally:
             if os.path.exists(tmp_name):
                 os.unlink(tmp_name)
