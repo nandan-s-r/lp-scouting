@@ -13,19 +13,19 @@ const state = {
   theme: localStorage.getItem("orbit_theme") || "obsidian",
   pollTimer: null,
   selectedRegions: [
-    { region: "West", state: "Maharashtra", clusters: ["Pune-Chakan"] },
-    { region: "South", state: "Tamil Nadu", clusters: ["Chennai-Hosur"] },
-    { region: "North", state: "Haryana", clusters: ["Manesar-Faridabad"] },
+    { region: "West India", state: "Maharashtra", clusters: ["Mumbai", "Pune", "Chakan"] },
+    { region: "South India", state: "Tamil Nadu", clusters: ["Chennai", "Hosur", "Coimbatore"] },
+    { region: "North India", state: "Haryana", clusters: ["Gurugram", "Manesar", "Faridabad"] },
   ],
 };
 
 const PRESET_REGIONS = [
-  { region: "West", state: "Maharashtra", clusters: ["Pune-Chakan"] },
-  { region: "West", state: "Gujarat", clusters: ["Vapi-Ankleshwar"] },
-  { region: "South", state: "Tamil Nadu", clusters: ["Chennai-Hosur"] },
-  { region: "South", state: "Karnataka", clusters: ["Bengaluru-Peenya"] },
-  { region: "North", state: "Haryana", clusters: ["Manesar-Faridabad"] },
-  { region: "South", state: "Telangana", clusters: ["Hyderabad"] },
+  { region: "West India", state: "Maharashtra", clusters: ["Mumbai", "Pune", "Chakan"] },
+  { region: "West India", state: "Gujarat", clusters: ["Ahmedabad", "Vapi", "Ankleshwar", "Rajkot"] },
+  { region: "South India", state: "Tamil Nadu", clusters: ["Chennai", "Hosur", "Coimbatore"] },
+  { region: "South India", state: "Karnataka", clusters: ["Bengaluru", "Peenya"] },
+  { region: "North India", state: "Haryana", clusters: ["Gurugram", "Manesar", "Faridabad"] },
+  { region: "South India", state: "Telangana", clusters: ["Hyderabad", "Genome Valley"] },
 ];
 
 const KEY_GROUPS = [
@@ -300,9 +300,19 @@ function renderKpis() {
   window.OrbitMotion?.rebindDynamic?.(document.getElementById("kpi-grid"));
 }
 
+function canonRegion(r) {
+  const s = String(r || "").trim().toLowerCase();
+  if (s.startsWith("north")) return "North India";
+  if (s.startsWith("south")) return "South India";
+  if (s.startsWith("west")) return "West India";
+  if (s.startsWith("east")) return "East India";
+  return String(r || "").trim();
+}
+
 function renderScenesUI() {
   const tickerEl = document.getElementById("telemetry-ticker");
   const matrixEl = document.getElementById("overview-corridor-matrix");
+  const mapEl = document.getElementById("overview-india-map");
   const fcRem = state.overview?.credit_ledger?.providers?.firecrawl?.remaining_allowance_estimate ?? 1100;
   const totalProspects = state.runs.reduce((acc, r) => acc + (r.candidates || []).length, 0);
 
@@ -313,11 +323,57 @@ function renderScenesUI() {
       creditsRemaining: fcRem,
     });
   }
+  if (mapEl && window.OrbitIndiaMap?.render) {
+    window.OrbitIndiaMap.render(mapEl, state.selectedRegions, {
+      onToggleCity: (citySpec) => {
+        const regName = canonRegion(citySpec.region);
+        const stLower = citySpec.state.toLowerCase();
+        const idx = state.selectedRegions.findIndex(
+          (s) => s.state.toLowerCase() === stLower || stLower.includes(s.state.toLowerCase())
+        );
+        let added = false;
+        if (idx >= 0) {
+          state.selectedRegions.splice(idx, 1);
+        } else {
+          state.selectedRegions.push({
+            region: regName,
+            state: citySpec.state,
+            clusters: citySpec.clusters,
+          });
+          added = true;
+        }
+        renderRegionChips();
+        renderScenesUI();
+        toast(`${added ? "Armed" : "Disarmed"} map beacon: ${citySpec.clusters.join(", ")} (${citySpec.state})`);
+      },
+      onStageRegion: (regionKey, citiesInRegion) => {
+        let addedCount = 0;
+        const regName = canonRegion(regionKey);
+        citiesInRegion.forEach((c) => {
+          const st = c.state.split("/")[0].trim();
+          const exists = state.selectedRegions.some((s) => s.state.toLowerCase() === st.toLowerCase());
+          if (!exists) {
+            state.selectedRegions.push({ region: regName, state: st, clusters: [c.label] });
+            addedCount += 1;
+          }
+        });
+        renderRegionChips();
+        renderScenesUI();
+        toast(addedCount ? `Staged ${addedCount} states in ${regName}.` : `${regName} corridors already armed.`);
+      },
+      onLaunch: () => {
+        window.switchTab("launchpad");
+        document.getElementById("run-sector")?.focus();
+      },
+    });
+    window.OrbitMotion?.rebindDynamic?.(mapEl);
+  }
   if (matrixEl && window.OrbitScenes?.renderCorridorMatrix) {
     window.OrbitScenes.renderCorridorMatrix(matrixEl, state.selectedRegions, (corridor, selected) => {
-      const idx = state.selectedRegions.findIndex((s) => s.state === corridor.state && s.region === corridor.region);
+      const regName = canonRegion(corridor.region);
+      const idx = state.selectedRegions.findIndex((s) => s.state.toLowerCase() === corridor.state.toLowerCase());
       if (selected && idx < 0) {
-        state.selectedRegions.push({ region: corridor.region, state: corridor.state, clusters: corridor.clusters });
+        state.selectedRegions.push({ region: regName, state: corridor.state, clusters: corridor.clusters });
       } else if (!selected && idx >= 0) {
         state.selectedRegions.splice(idx, 1);
       }
@@ -347,30 +403,50 @@ function renderBudgetMeter() {
 function renderRegionChips() {
   const all = [...PRESET_REGIONS];
   for (const r of state.selectedRegions) {
-    if (!all.some((x) => x.state === r.state && x.region === r.region)) all.push(r);
+    if (!all.some((x) => x.state === r.state)) all.push(r);
   }
   document.getElementById("region-chips").innerHTML = all
     .map((r, idx) => {
-      const selected = state.selectedRegions.some((s) => s.state === r.state && s.region === r.region);
+      const activeEntry = state.selectedRegions.find((s) => s.state === r.state);
+      const selected = Boolean(activeEntry);
+      const citiesLabel = (activeEntry?.clusters || r.clusters || []).slice(0, 3).join(", ");
+      const extraCount = Math.max(0, (activeEntry?.clusters || r.clusters || []).length - 3);
       return `
         <div class="chip ${selected ? "selected" : ""}" onclick="toggleRegion(${idx})">
-          <span class="chip-region">${esc(r.region.toUpperCase())}</span>
-          <span>${esc(r.state)} · ${esc((r.clusters || []).join("/"))}</span>
+          <span class="chip-region">${esc(String(r.region || "").replace(" India", "").toUpperCase())}</span>
+          <span>${esc(r.state)} · ${esc(citiesLabel)}${extraCount ? ` +${extraCount}` : ""}</span>
         </div>`;
     })
     .join("");
+  renderHierarchyPicker();
+}
+
+function renderHierarchyPicker() {
+  const mount = document.getElementById("hierarchy-picker-mount");
+  if (!mount || !window.OrbitHierarchyPicker?.render) return;
+  window.OrbitHierarchyPicker.render(
+    mount,
+    state.overview?.geography_tree || null,
+    state.selectedRegions,
+    (nextSelected) => {
+      state.selectedRegions = Array.isArray(nextSelected) ? nextSelected : [];
+      renderRegionChips();
+      renderScenesUI();
+    }
+  );
 }
 
 window.toggleRegion = (idx) => {
   const all = [...PRESET_REGIONS];
   for (const r of state.selectedRegions) {
-    if (!all.some((x) => x.state === r.state && x.region === r.region)) all.push(r);
+    if (!all.some((x) => x.state === r.state)) all.push(r);
   }
   const target = all[idx];
-  const existsIdx = state.selectedRegions.findIndex((s) => s.state === target.state && s.region === target.region);
+  const existsIdx = state.selectedRegions.findIndex((s) => s.state === target.state);
   if (existsIdx >= 0) state.selectedRegions.splice(existsIdx, 1);
-  else state.selectedRegions.push(target);
+  else state.selectedRegions.push({ ...target, region: canonRegion(target.region) });
   renderRegionChips();
+  renderScenesUI();
 };
 
 function renderVault() {

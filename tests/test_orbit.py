@@ -95,10 +95,23 @@ def test_orbit_encrypted_keys_passcode_and_gemini_groq_api(
     assert "Orbit" in home.text
     assert "app.js" in home.text
     assert client.get("/static/styles.css").status_code == 200
+    assert client.get("/static/india_geo.js").status_code == 200
+    assert client.get("/static/india_map.js").status_code == 200
     assert client.get("/static/motion.css").status_code == 200
     assert client.get("/static/motion.js").status_code == 200
     assert client.get("/static/scenes.js").status_code == 200
+    assert client.get("/static/india_geo.js").status_code == 200
+    assert client.get("/static/india_map.js").status_code == 200
+    assert client.get("/static/hierarchy_picker.js").status_code == 200
     assert client.get("/static/app.js").status_code == 200
+
+    # Complete 28 States + 8 UTs hierarchy API endpoint
+    geo_res = client.get("/api/geography", headers=headers)
+    assert geo_res.status_code == 200
+    assert geo_res.json()["summary"]["states"] == 28
+    assert geo_res.json()["summary"]["union_territories"] == 8
+    assert geo_res.json()["summary"]["total_jurisdictions"] == 36
+    assert geo_res.json()["summary"]["regions"] == 4
 
     # Invalid Google Service Account JSON is rejected cleanly
     bad_sa = client.post(
@@ -529,3 +542,84 @@ def test_contact_enrichment_keys_vault_verify_and_auto_scrape(
     # Ensure schemas/contact.schema.json validation passes cleanly with enriched fields
     val = validate_run_records(ws, store)
     assert [i for i in val.issues if i.severity == "error"] == []
+
+
+def test_india_geography_hierarchy_and_multi_city_scraping(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from harness.geography import (
+        expand_selected_regions,
+        load_india_geography,
+        validate_india_geography,
+    )
+
+    tree = load_india_geography()
+    summary = validate_india_geography(tree)
+    assert summary["regions"] == 4
+    assert summary["states"] == 28
+    assert summary["union_territories"] == 8
+    assert summary["total_jurisdictions"] == 36
+
+    # State selection with empty clusters automatically expands to all major cities in that state
+    expanded = expand_selected_regions(
+        [
+            {"region": "West", "state": "Gujarat", "clusters": []},
+            {"region": "East India", "state": "Sikkim", "clusters": []},
+        ]
+    )
+    assert expanded[0]["region"] == "West India"
+    assert "Ahmedabad" in expanded[0]["clusters"]
+    assert "Surat" in expanded[0]["clusters"]
+    assert "Rajkot" in expanded[0]["clusters"]
+    assert expanded[1]["region"] == "East India"
+    assert "Gangtok" in expanded[1]["clusters"]
+
+    # Verify runner searches across multiple batches of selected major cities during Pass 1
+    ws = _create_temp_workspace(tmp_path)
+    monkeypatch.delenv("ORBIT_ACCESS_PASSWORD", raising=False)
+    monkeypatch.setenv("ORBIT_SECRET_KEY", "unit-test-city-scrape")
+    app = create_orbit_app(ws, database_url=f"sqlite:///{(tmp_path / 'city.db').as_posix()}")
+    client = TestClient(app)
+    client.post(
+        "/api/keys",
+        json={"keys": {"GROQ_API_KEY": "gsk_FixtureKey123", "TAVILY_API_KEY": "tvly_FixtureKey123"}},
+    )
+
+    queries_seen: list[str] = []
+
+    def fake_search(self, query: str, *, limit: int = 5):
+        queries_seen.append(query)
+        return {"provider": "tavily", "results": []}
+
+    monkeypatch.setattr("orbit.runner.WebProviderRouter.search", fake_search)
+    monkeypatch.setattr(
+        "orbit.runner.generate_json",
+        lambda **kw: {"leads": []},
+    )
+
+    create_res = client.post(
+        "/api/runs",
+        json={
+            "sector": "Specialty Chemicals [FIXTURE]",
+            "llm_provider": "groq",
+            "max_credits": 80,
+            "max_searches": 6,
+            "max_pages": 12,
+            "regions": [
+                {
+                    "region": "West India",
+                    "state": "Gujarat",
+                    "clusters": ["Ahmedabad", "Surat", "Vadodara", "Vapi", "Ankleshwar", "Rajkot", "Morbi"],
+                }
+            ],
+            "execute_immediately": False,
+        },
+    )
+    assert create_res.status_code == 200
+    run_id = create_res.json()["run_id"]
+    execute_orbit_run(ws, app.state.db, run_id, llm_provider="groq")
+    joined = " | ".join(queries_seen)
+    assert "Ahmedabad" in joined
+    assert "Vapi" in joined
+    assert "Morbi" in joined
+    assert len(queries_seen) >= 3

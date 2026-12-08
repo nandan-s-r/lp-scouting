@@ -9,8 +9,18 @@ import json
 from pathlib import Path
 from typing import Any
 
-from harness.budget import BudgetTracker, CreditLedger
+from harness.budget import BudgetExceededError, BudgetTracker, CreditLedger
 from harness.dedup import resolve_run_entities
+try:
+    from harness.geography import (
+        expand_selected_regions,
+        get_cities_for_state,
+        load_india_geography,
+    )
+except ImportError:
+    expand_selected_regions = None  # type: ignore[assignment]
+    get_cities_for_state = None  # type: ignore[assignment]
+    load_india_geography = None  # type: ignore[assignment]
 from harness.orchestrator import build_state_coverage_plan, make_task
 from harness.publisher import publish_run_to_sheets
 from harness.registry import RegistryManager
@@ -31,6 +41,103 @@ def _read_agent_contract(workspace_root: Path, filename: str) -> str:
 
 def _short_id(prefix: str, text: str) -> str:
     return f"{prefix}_{hashlib.sha256(text.encode('utf-8')).hexdigest()[:10]}"
+
+
+DEFAULT_SEED_REGIONS: list[dict[str, Any]] = [
+    {
+        "region": "North India",
+        "state": "Haryana",
+        "clusters": ["Gurugram", "Manesar", "Faridabad", "Panipat", "Sonipat"],
+    },
+    {
+        "region": "North India",
+        "state": "Uttar Pradesh",
+        "clusters": ["Noida", "Greater Noida", "Ghaziabad", "Kanpur"],
+    },
+    {
+        "region": "West India",
+        "state": "Maharashtra",
+        "clusters": ["Mumbai", "Pune", "Chakan", "Nashik", "Aurangabad", "Nagpur"],
+    },
+    {
+        "region": "West India",
+        "state": "Gujarat",
+        "clusters": ["Ahmedabad", "Surat", "Vadodara", "Vapi", "Ankleshwar", "Rajkot"],
+    },
+    {
+        "region": "South India",
+        "state": "Tamil Nadu",
+        "clusters": ["Chennai", "Hosur", "Coimbatore", "Tiruppur", "Madurai"],
+    },
+    {
+        "region": "South India",
+        "state": "Karnataka",
+        "clusters": ["Bengaluru", "Peenya", "Mysuru", "Hubballi-Dharwad"],
+    },
+    {
+        "region": "South India",
+        "state": "Telangana",
+        "clusters": ["Hyderabad", "Genome Valley", "Warangal"],
+    },
+    {
+        "region": "East India",
+        "state": "West Bengal",
+        "clusters": ["Kolkata", "Haldia", "Howrah", "Durgapur", "Siliguri"],
+    },
+    {
+        "region": "East India",
+        "state": "Odisha",
+        "clusters": ["Bhubaneswar", "Rourkela", "Jharsuguda"],
+    },
+]
+
+
+def _default_fallback_regions(workspace_root: Path) -> list[dict[str, Any]]:
+    """Build multi-region fallback seed entries across North, South, West, and East India."""
+    seed_regions = [
+        {"region": r["region"], "state": r["state"], "clusters": list(r["clusters"])}
+        for r in DEFAULT_SEED_REGIONS
+    ]
+    if expand_selected_regions is not None:
+        try:
+            expanded = expand_selected_regions(seed_regions, workspace_root)
+            if (
+                isinstance(expanded, list)
+                and expanded
+                and all(isinstance(item, dict) and item.get("state") for item in expanded)
+            ):
+                return expanded
+        except TypeError:
+            try:
+                expanded = expand_selected_regions(seed_regions)
+                if (
+                    isinstance(expanded, list)
+                    and expanded
+                    and all(isinstance(item, dict) and item.get("state") for item in expanded)
+                ):
+                    return expanded
+            except Exception:
+                pass
+        except Exception:
+            pass
+    if load_india_geography is not None:
+        try:
+            load_india_geography(workspace_root)
+        except Exception:
+            pass
+    return seed_regions
+
+
+def _is_budget_error(err: Any) -> bool:
+    if isinstance(err, BudgetExceededError):
+        return True
+    text = str(err or "").lower()
+    return (
+        "budgetexceedederror" in text
+        or "budget limit reached" in text
+        or "exceeds limit" in text
+        or "cannot reserve" in text
+    )
 
 
 def sync_run_snapshot_to_db(
@@ -112,11 +219,7 @@ def execute_orbit_run(
         coverage = store.load_coverage() or build_state_coverage_plan(
             store,
             sector=assignment["sector"],
-            regions=[
-                {"region": "West", "state": "Maharashtra", "clusters": ["Pune-Chakan", "Mumbai-Thane"]},
-                {"region": "South", "state": "Tamil Nadu", "clusters": ["Chennai-Hosur", "Coimbatore"]},
-                {"region": "North", "state": "Haryana", "clusters": ["Gurugram-Manesar", "Faridabad"]},
-            ],
+            regions=_default_fallback_regions(workspace_root),
         )
         store.complete_task("task_01_plan", checkpoint={"regions": len(coverage["regions"])})
         sync_run_snapshot_to_db(workspace_root, db, run_id, status="running_pass_1_discovery", llm_provider=llm_provider, llm_model=model)
@@ -127,7 +230,24 @@ def execute_orbit_run(
 
         def _discover_region(reg_entry: dict[str, Any]) -> dict[str, Any]:
             state_name = reg_entry["state"]
-            clusters = ", ".join(reg_entry["clusters"])
+            cities = [str(c).strip() for c in (reg_entry.get("clusters") or []) if str(c).strip()]
+            if not cities and get_cities_for_state is not None:
+                try:
+                    cities = [
+                        str(c).strip()
+                        for c in (get_cities_for_state(state_name, workspace_root) or [])
+                        if str(c).strip()
+                    ]
+                except Exception:
+                    cities = []
+            if not cities:
+                cities = [state_name]
+
+            reg_entry["cities_targeted"] = list(cities)
+            reg_entry.setdefault("queries_attempted", [])
+            reg_entry.setdefault("source_routes_attempted", [])
+            reg_entry.setdefault("access_limitations", [])
+
             child_id = reg_entry["task_id"]
             child_task = make_task(
                 run_id=run_id,
@@ -144,17 +264,107 @@ def execute_orbit_run(
             store.register_child_task("task_02_discovery_coord", child_task)
             store.claim_task(child_id)
             try:
-                q = f"{assignment['sector']} promoter industrial association directory {state_name} {clusters} India"
-                search_res = web.search(q, limit=4)
-                reg_entry["queries_attempted"].append(q)
-                reg_entry["source_routes_attempted"].append(search_res.get("provider", "unknown"))
-                store.record_tool_call(child_id, f"{search_res.get('provider')}_search", "success", detail=q)
+                batch_size = 3
+                city_batches = [
+                    cities[i : i + batch_size] for i in range(0, len(cities), batch_size)
+                ] or [[state_name]]
+                cap_searches = max(
+                    1, int((reg_entry.get("budget_cap_share") or {}).get("max_searches") or 1)
+                )
+                planned_batches = city_batches[:cap_searches]
 
-                opened_pages = []
-                for hit in (search_res.get("results") or [])[:2]:
-                    if hit.get("url"):
-                        pg = web.scrape(hit["url"])
-                        opened_pages.append({"url": pg["url"], "markdown": pg.get("markdown", "")[:3500]})
+                all_search_results: list[dict[str, Any]] = []
+                opened_pages: list[dict[str, Any]] = []
+                seen_urls: set[str] = set()
+                budget_exhausted = False
+
+                for batch_idx, batch in enumerate(planned_batches):
+                    if batch_idx > 0:
+                        rem = budget.remaining()
+                        if rem.get("searches", 0) <= 0 or rem.get("credits", 0) <= 0:
+                            reg_entry["access_limitations"].append(
+                                "Run search/credit budget exhausted before remaining city batches."
+                            )
+                            budget_exhausted = True
+                            break
+
+                    q = (
+                        f"{assignment['sector']} promoter industrial association directory "
+                        f"{state_name} {' OR '.join(batch)} India"
+                    )
+                    try:
+                        search_res = web.search(q, limit=4)
+                    except Exception as exc:
+                        if _is_budget_error(exc):
+                            reg_entry["access_limitations"].append(str(exc))
+                            budget_exhausted = True
+                            break
+                        if batch_idx == 0 and not all_search_results:
+                            raise
+                        reg_entry["access_limitations"].append(f"Search batch failed ({', '.join(batch)}): {exc}")
+                        continue
+
+                    reg_entry["queries_attempted"].append(q)
+                    prov = search_res.get("provider", "unknown")
+                    if prov not in reg_entry["source_routes_attempted"]:
+                        reg_entry["source_routes_attempted"].append(prov)
+                    store.record_tool_call(child_id, f"{prov}_search", "success", detail=q)
+
+                    batch_results = list(search_res.get("results") or [])
+                    all_search_results.extend(batch_results)
+
+                    scraped_in_batch = 0
+                    for hit in batch_results:
+                        if scraped_in_batch >= 2:
+                            break
+                        url = str(hit.get("url") or "").strip()
+                        if not url or url in seen_urls:
+                            continue
+                        seen_urls.add(url)
+
+                        if opened_pages:
+                            rem = budget.remaining()
+                            if rem.get("pages", 0) <= 0 or rem.get("credits", 0) <= 0:
+                                reg_entry["access_limitations"].append(
+                                    "Run page/credit budget exhausted during discovery scraping."
+                                )
+                                budget_exhausted = True
+                                break
+
+                        try:
+                            pg = web.scrape(url)
+                        except Exception as exc:
+                            if _is_budget_error(exc):
+                                reg_entry["access_limitations"].append(str(exc))
+                                budget_exhausted = True
+                                break
+                            reg_entry["access_limitations"].append(f"Scrape failed for {url}: {exc}")
+                            continue
+
+                        pg_errors = pg.get("errors") or []
+                        if any(_is_budget_error(err) for err in pg_errors):
+                            reg_entry["access_limitations"].extend(str(e) for e in pg_errors)
+                            budget_exhausted = True
+                            break
+
+                        canon_url = str(pg.get("url") or url).strip()
+                        if canon_url:
+                            seen_urls.add(canon_url)
+                        if pg.get("markdown"):
+                            opened_pages.append(
+                                {"url": canon_url or url, "markdown": pg.get("markdown", "")[:3500]}
+                            )
+                            scraped_in_batch += 1
+
+                    if budget_exhausted:
+                        break
+
+                if budget_exhausted and not all_search_results and not opened_pages:
+                    reg_entry["companies_discovered"] = 0
+                    reg_entry["status"] = "completed"
+                    reg_entry["incremental_yield"] = 0.0
+                    store.complete_task(child_id, checkpoint={"leads": 0, "budget_exhausted": True})
+                    return {"state": state_name, "leads": []}
 
                 extracted = generate_json(
                     provider=llm_provider,
@@ -171,8 +381,9 @@ def execute_orbit_run(
                         {
                             "sector": assignment["sector"],
                             "state": state_name,
-                            "clusters": reg_entry["clusters"],
-                            "search_results": search_res.get("results"),
+                            "clusters": reg_entry.get("clusters") or cities,
+                            "cities_targeted": cities,
+                            "search_results": all_search_results,
                             "opened_pages": opened_pages,
                         },
                         ensure_ascii=False,
@@ -182,7 +393,7 @@ def execute_orbit_run(
                 reg_entry["companies_discovered"] = len(leads)
                 reg_entry["status"] = "completed"
                 reg_entry["incremental_yield"] = float(len(leads))
-                store.complete_task(child_id, checkpoint={"leads": len(leads)})
+                store.complete_task(child_id, checkpoint={"leads": len(leads), "cities_targeted": len(cities)})
                 return {"state": state_name, "leads": leads}
             except Exception as exc:
                 reg_entry["status"] = "needs_review"

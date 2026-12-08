@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=5" />
-  <link rel="stylesheet" href="/static/motion.css?v=5" />
+  <link rel="stylesheet" href="/static/styles.css?v=7" />
+  <link rel="stylesheet" href="/static/motion.css?v=7" />
 </head>
 <body>
   <canvas id="orbit-starfield" class="starfield-canvas" aria-hidden="true"></canvas>
@@ -196,6 +196,19 @@
           <div id="telemetry-ticker" class="stagger-2" style="margin-bottom:18px;"></div>
           <div class="kpi-grid stagger-2" id="kpi-grid"></div>
 
+          <!-- INTERACTIVE DARK INDIA GEOGRAPHIC CLUSTER MAP -->
+          <div class="card card-elevated stagger-3" style="margin-bottom:18px;">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">SPATIAL CLUSTER TOPOLOGY · INDIA</div>
+                <h2>Interactive India Capital Corridor Map</h2>
+                <p class="muted">Click any glowing regional hub beacon (North · Blue, West · Orange, South · Emerald, East · Violet) to arm it for LP scouting.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="switchTab('launchpad')">Open Mission Composer →</button>
+            </div>
+            <div id="overview-india-map"></div>
+          </div>
+
           <!-- INTERACTIVE INDIA CORRIDOR MATRIX -->
           <div class="card card-elevated stagger-3" style="margin-bottom:18px;">
             <div class="card-head">
@@ -343,10 +356,11 @@
                 <div class="budget-meter-box" id="budget-meter-box"></div>
 
                 <div>
-                  <div class="field-label">Target States &amp; Industrial Clusters <span class="label-hint">(click to toggle coverage)</span></div>
-                  <div id="region-chips" class="chip-grid"></div>
+                  <div class="field-label">India → Region → State / UT → City &amp; Cluster Coverage <span class="label-hint">(28 States · 8 UTs)</span></div>
+                  <div id="hierarchy-picker-mount" style="margin-top:6px;"></div>
+                  <div id="region-chips" class="chip-grid" style="margin-top:10px;"></div>
                   <div class="row-custom-chip">
-                    <input id="custom-region-input" placeholder="Add custom Region:State:Cluster (e.g. East:Odisha:Rourkela)" />
+                    <input id="custom-region-input" placeholder="Add custom Region:State:Cluster (e.g. East India:Odisha:Rourkela)" />
                     <button type="button" class="btn btn-sm btn-ghost" id="add-region-btn">+ Add Cluster</button>
                   </div>
                 </div>
@@ -491,8 +505,11 @@
   <!-- TOAST STACK -->
   <div id="toast-stack" class="toast-stack"></div>
 
-  <script src="/static/motion.js?v=5"></script>
-  <script src="/static/scenes.js?v=5"></script>
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/india_geo.js?v=7"></script>
+  <script src="/static/india_map.js?v=7"></script>
+  <script src="/static/hierarchy_picker.js?v=8"></script>
+  <script src="/static/motion.js?v=7"></script>
+  <script src="/static/scenes.js?v=7"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>

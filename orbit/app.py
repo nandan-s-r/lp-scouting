@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from harness.budget import CreditLedger
+from harness.geography import expand_selected_regions, load_india_geography, validate_india_geography
 from harness.orchestrator import (
     build_state_coverage_plan,
     init_scouting_run,
@@ -111,6 +112,7 @@ def create_orbit_app(
     def overview() -> dict[str, Any]:
         cfg = load_structured_config(workspace_root)
         ledger = CreditLedger(workspace_root).snapshot()
+        geo_tree = load_india_geography(workspace_root)
         return {
             "platform": "Orbit",
             "policy_version": cfg.get("policy_version", "2.0.0"),
@@ -120,8 +122,14 @@ def create_orbit_app(
             "credit_ledger": ledger,
             "keys": db.get_masked_keys(),
             "supported_models": SUPPORTED_MODELS,
+            "geography_tree": geo_tree,
             "auth_required": bool(os.environ.get("ORBIT_ACCESS_PASSWORD", "").strip()),
         }
+
+    @app.get("/api/geography", dependencies=[Depends(_check_access)])
+    def get_geography() -> dict[str, Any]:
+        tree = load_india_geography(workspace_root)
+        return {"geography": tree, "summary": validate_india_geography(tree)}
 
     @app.get("/api/keys", dependencies=[Depends(_check_access)])
     def get_keys() -> dict[str, Any]:
@@ -264,10 +272,13 @@ def create_orbit_app(
 
         store = RunStateStore(workspace_root, assignment["run_id"])
         if payload.regions:
+            expanded_regions = expand_selected_regions(
+                [r.model_dump() for r in payload.regions], workspace_root
+            )
             build_state_coverage_plan(
                 store,
                 sector=payload.sector,
-                regions=[r.model_dump() for r in payload.regions],
+                regions=expanded_regions,
             )
 
         snapshot = sync_run_snapshot_to_db(

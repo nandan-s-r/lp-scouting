@@ -1,0 +1,498 @@
+{
+  "schema_version": "1.0.0",
+  "country": "India",
+  "taxonomy": "India -> Region -> State/UT -> City",
+  "last_updated": "2026-12-08T10:15:00Z",
+  "regions": {
+    "North India": {
+      "region": "North India",
+      "aliases": ["North", "North India"],
+      "jurisdictions": {
+        "Delhi": {
+          "name": "Delhi",
+          "type": "ut",
+          "cities": [
+            "New Delhi",
+            "Okhla Industrial Area",
+            "Bawana",
+            "Narela",
+            "Patparganj",
+            "Naraina"
+          ]
+        },
+        "Haryana": {
+          "name": "Haryana",
+          "type": "state",
+          "cities": [
+            "Gurugram",
+            "Manesar",
+            "Faridabad",
+            "Panipat",
+            "Sonipat",
+            "Kundli",
+            "Bawal",
+            "Ambala",
+            "Yamunanagar",
+            "Hisar"
+          ]
+        },
+        "Punjab": {
+          "name": "Punjab",
+          "type": "state",
+          "cities": [
+            "Ludhiana",
+            "Jalandhar",
+            "Amritsar",
+            "Mohali",
+            "Mandi Gobindgarh",
+            "Rajpura",
+            "Derabassi",
+            "Bathinda"
+          ]
+        },
+        "Rajasthan": {
+          "name": "Rajasthan",
+          "type": "state",
+          "cities": [
+            "Jaipur",
+            "Sitapura",
+            "Bhiwadi",
+            "Neemrana",
+            "Kota",
+            "Udaipur",
+            "Jodhpur",
+            "Bhilwara",
+            "Alwar",
+            "Kishangarh"
+          ]
+        },
+        "Uttar Pradesh": {
+          "name": "Uttar Pradesh",
+          "type": "state",
+          "cities": [
+            "Noida",
+            "Greater Noida",
+            "Ghaziabad",
+            "Kanpur",
+            "Lucknow",
+            "Agra",
+            "Meerut",
+            "Moradabad",
+            "Varanasi",
+            "Aligarh",
+            "Bareilly"
+          ]
+        },
+        "Uttarakhand": {
+          "name": "Uttarakhand",
+          "type": "state",
+          "cities": [
+            "Dehradun",
+            "Haridwar (SIDCUL)",
+            "Pantnagar",
+            "Rudrapur",
+            "Kashipur",
+            "Selaqui",
+            "Roorkee"
+          ]
+        },
+        "Himachal Pradesh": {
+          "name": "Himachal Pradesh",
+          "type": "state",
+          "cities": [
+            "Baddi-Barotiwala-Nalagarh",
+            "Kala Amb",
+            "Parwanoo",
+            "Solan",
+            "Paonta Sahib",
+            "Una"
+          ]
+        },
+        "Jammu & Kashmir": {
+          "name": "Jammu & Kashmir",
+          "type": "ut",
+          "cities": [
+            "Jammu",
+            "Bari Brahmana",
+            "Samba",
+            "Srinagar",
+            "Kathua",
+            "Udhampur"
+          ]
+        },
+        "Chandigarh": {
+          "name": "Chandigarh",
+          "type": "ut",
+          "cities": [
+            "Chandigarh Industrial Area Phase I & II",
+            "Rajiv Gandhi Chandigarh Technology Park"
+          ]
+        },
+        "Ladakh": {
+          "name": "Ladakh",
+          "type": "ut",
+          "cities": [
+            "Leh",
+            "Kargil",
+            "Nubra-Industrial Craft Belt"
+          ]
+        }
+      }
+    },
+    "South India": {
+      "region": "South India",
+      "aliases": ["South", "South India"],
+      "jurisdictions": {
+        "Karnataka": {
+          "name": "Karnataka",
+          "type": "state",
+          "cities": [
+            "Bengaluru",
+            "Peenya",
+            "Bommasandra",
+            "Electronic City",
+            "Mysuru",
+            "Mangaluru",
+            "Hubballi-Dharwad",
+            "Belagavi",
+            "Tumakuru"
+          ]
+        },
+        "Tamil Nadu": {
+          "name": "Tamil Nadu",
+          "type": "state",
+          "cities": [
+            "Chennai",
+            "Sriperumbudur",
+            "Ambattur",
+            "Hosur",
+            "Coimbatore",
+            "Tiruppur",
+            "Madurai",
+            "Salem",
+            "Erode",
+            "Karur",
+            "Tiruchirappalli",
+            "Sivakasi"
+          ]
+        },
+        "Telangana": {
+          "name": "Telangana",
+          "type": "state",
+          "cities": [
+            "Hyderabad",
+            "Genome Valley",
+            "Jeedimetla",
+            "Patancheru",
+            "Warangal",
+            "Medchal",
+            "Sangareddy",
+            "Nizamabad"
+          ]
+        },
+        "Andhra Pradesh": {
+          "name": "Andhra Pradesh",
+          "type": "state",
+          "cities": [
+            "Visakhapatnam",
+            "Vijayawada",
+            "Tirupati",
+            "Sri City",
+            "Kakinada",
+            "Guntur",
+            "Rajahmundry",
+            "Nellore",
+            "Kurnool"
+          ]
+        },
+        "Kerala": {
+          "name": "Kerala",
+          "type": "state",
+          "cities": [
+            "Kochi",
+            "Ernakulam",
+            "Thiruvananthapuram",
+            "Kozhikode",
+            "Thrissur",
+            "Kollam",
+            "Palakkad",
+            "Alappuzha"
+          ]
+        },
+        "Puducherry": {
+          "name": "Puducherry",
+          "type": "ut",
+          "cities": [
+            "Puducherry",
+            "Mettupalayam Industrial Estate",
+            "Sedarapet",
+            "Karaikal",
+            "Yanam"
+          ]
+        },
+        "Lakshadweep": {
+          "name": "Lakshadweep",
+          "type": "ut",
+          "cities": [
+            "Kavaratti",
+            "Agatti",
+            "Minicoy",
+            "Amini"
+          ]
+        },
+        "Andaman & Nicobar Islands": {
+          "name": "Andaman & Nicobar Islands",
+          "type": "ut",
+          "cities": [
+            "Port Blair (Sri Vijaya Puram)",
+            "Bambooflat",
+            "Diglipur"
+          ]
+        }
+      }
+    },
+    "West India": {
+      "region": "West India",
+      "aliases": ["West", "West India"],
+      "jurisdictions": {
+        "Maharashtra": {
+          "name": "Maharashtra",
+          "type": "state",
+          "cities": [
+            "Mumbai",
+            "Navi Mumbai-TTC",
+            "Thane-Bhiwandi-Taloja",
+            "Pune",
+            "Chakan",
+            "Pimpri-Chinchwad",
+            "Nashik",
+            "Aurangabad (Chhatrapati Sambhajinagar)",
+            "Nagpur",
+            "Kolhapur",
+            "Ichalkaranji",
+            "Solapur",
+            "Sangli"
+          ]
+        },
+        "Gujarat": {
+          "name": "Gujarat",
+          "type": "state",
+          "cities": [
+            "Ahmedabad",
+            "Sanand",
+            "Surat",
+            "Hazira",
+            "Vadodara",
+            "Halol",
+            "Vapi",
+            "Ankleshwar",
+            "Bharuch-Dahej",
+            "Rajkot",
+            "Morbi",
+            "Jamnagar",
+            "Bhavnagar",
+            "Mehsana"
+          ]
+        },
+        "Madhya Pradesh": {
+          "name": "Madhya Pradesh",
+          "type": "state",
+          "cities": [
+            "Indore",
+            "Pithampur",
+            "Bhopal",
+            "Mandideep",
+            "Jabalpur",
+            "Gwalior",
+            "Dewas",
+            "Ujjain",
+            "Singrauli"
+          ]
+        },
+        "Goa": {
+          "name": "Goa",
+          "type": "state",
+          "cities": [
+            "Panaji",
+            "Verna Industrial Estate",
+            "Margao",
+            "Mapusa",
+            "Vasco da Gama",
+            "Kundaim"
+          ]
+        },
+        "Dadra & Nagar Haveli and Daman & Diu": {
+          "name": "Dadra & Nagar Haveli and Daman & Diu",
+          "type": "ut",
+          "cities": [
+            "Silvassa",
+            "Daman",
+            "Vapi-Border Industrial Belt",
+            "Diu",
+            "Khanvel"
+          ]
+        }
+      }
+    },
+    "East India": {
+      "region": "East India",
+      "aliases": ["East", "East India"],
+      "jurisdictions": {
+        "West Bengal": {
+          "name": "West Bengal",
+          "type": "state",
+          "cities": [
+            "Kolkata",
+            "Salt Lake",
+            "Howrah",
+            "Haldia",
+            "Durgapur",
+            "Asansol",
+            "Kharagpur",
+            "Siliguri",
+            "Kalyani",
+            "Dankuni"
+          ]
+        },
+        "Odisha": {
+          "name": "Odisha",
+          "type": "state",
+          "cities": [
+            "Bhubaneswar",
+            "Rourkela",
+            "Cuttack",
+            "Jharsuguda",
+            "Angul",
+            "Paradeep",
+            "Sambalpur",
+            "Berhampur",
+            "Kalinganagar"
+          ]
+        },
+        "Bihar": {
+          "name": "Bihar",
+          "type": "state",
+          "cities": [
+            "Patna",
+            "Bihta",
+            "Begusarai-Barauni",
+            "Muzaffarpur",
+            "Hajipur",
+            "Bhagalpur",
+            "Gaya",
+            "Darbhanga"
+          ]
+        },
+        "Jharkhand": {
+          "name": "Jharkhand",
+          "type": "state",
+          "cities": [
+            "Jamshedpur",
+            "Adityapur",
+            "Ranchi",
+            "Bokaro",
+            "Dhanbad",
+            "Hazaribagh",
+            "Ramgarh"
+          ]
+        },
+        "Chhattisgarh": {
+          "name": "Chhattisgarh",
+          "type": "state",
+          "cities": [
+            "Raipur",
+            "Siltara-Urla",
+            "Bhilai-Durg",
+            "Korba",
+            "Bilaspur",
+            "Raigarh"
+          ]
+        },
+        "Assam": {
+          "name": "Assam",
+          "type": "state",
+          "cities": [
+            "Guwahati",
+            "Dibrugarh",
+            "Tinsukia",
+            "Jorhat",
+            "Silchar",
+            "Bongaigaon",
+            "Numaligarh"
+          ]
+        },
+        "Sikkim": {
+          "name": "Sikkim",
+          "type": "state",
+          "cities": [
+            "Gangtok",
+            "Rangpo",
+            "Singtam",
+            "Namchi",
+            "Jorethang"
+          ]
+        },
+        "Meghalaya": {
+          "name": "Meghalaya",
+          "type": "state",
+          "cities": [
+            "Shillong",
+            "Byrnihat",
+            "Tura",
+            "Jowai"
+          ]
+        },
+        "Manipur": {
+          "name": "Manipur",
+          "type": "state",
+          "cities": [
+            "Imphal",
+            "Nilakuthi",
+            "Thoubal",
+            "Bishnupur"
+          ]
+        },
+        "Mizoram": {
+          "name": "Mizoram",
+          "type": "state",
+          "cities": [
+            "Aizawl",
+            "Lunglei",
+            "Vairengte",
+            "Champhai"
+          ]
+        },
+        "Nagaland": {
+          "name": "Nagaland",
+          "type": "state",
+          "cities": [
+            "Dimapur",
+            "Kohima",
+            "Chümoukedima",
+            "Mokokchung"
+          ]
+        },
+        "Tripura": {
+          "name": "Tripura",
+          "type": "state",
+          "cities": [
+            "Agartala",
+            "Bodhjungnagar",
+            "Udaipur",
+            "Kumarghat"
+          ]
+        },
+        "Arunachal Pradesh": {
+          "name": "Arunachal Pradesh",
+          "type": "state",
+          "cities": [
+            "Itanagar",
+            "Naharlagun",
+            "Pasighat",
+            "Tawang"
+          ]
+        }
+      }
+    }
+  }
+}
