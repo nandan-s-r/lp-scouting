@@ -104,7 +104,9 @@
       .pin-orb { width: 9.5px; height: 9.5px; border-radius: 50%; position: relative; }
       .pin-orb::after {
         content: ""; position: absolute; inset: -4px; border-radius: 50%;
-        border: 1px solid currentColor; opacity: 0.48; animation: orbitPinHalo 2.6s ease-in-out infinite;
+        border: 1px solid currentColor; opacity: 0.48;
+        animation: orbitPinHalo 2.6s ease-in-out infinite;
+        animation-delay: inherit;
       }
       @keyframes orbitPinHalo {
         0%, 100% { transform: scale(0.92); opacity: 0.48; }
@@ -121,6 +123,7 @@
       .pin-pos-left .pin-name { right: calc(100% + 5px); top: 50%; transform: translateY(-50%); }
       .pin-pos-right .pin-name { left: calc(100% + 5px); top: 50%; transform: translateY(-50%); }
       .india-pin.armed .pin-name { color: #ffffff; }
+      .arc-tracer { fill: #fafafa; opacity: 0.85; filter: drop-shadow(0 0 4px rgba(255,255,255,0.65)); pointer-events: none; }
       .india-side-card {
         display: flex; flex-direction: column; gap: 12px;
         background: var(--panel-alt); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
@@ -181,7 +184,15 @@
         const b = arcSource[i + 1];
         const mx = ((a.x + b.x) / 2).toFixed(1);
         const my = (Math.min(a.y, b.y) - 34).toFixed(1);
-        return `<path class="india-arc" d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" />`;
+        const pathD = `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+        const dur = (3.4 + (i % 3) * 0.7).toFixed(1);
+        return `
+          <g>
+            <path class="india-arc" d="${pathD}" />
+            <circle class="arc-tracer" r="2.3">
+              <animateMotion dur="${dur}s" repeatCount="indefinite" path="${pathD}" />
+            </circle>
+          </g>`;
       })
       .join("");
 
@@ -208,12 +219,13 @@
         const pos = LABEL_POS[city.label] || "bottom";
         const tip = `${city.label} (${city.state}) — ${city.spec}`;
         const shortName = city.label.split("-")[0];
+        const delay = ((idx * 0.27) % 2.4).toFixed(2);
         return `
           <button type="button" class="india-pin pin-pos-${pos}${armed ? " armed" : ""}${dimmed ? " dimmed" : ""}"
             data-city-idx="${idx}" data-tooltip="${esc(tip)}" aria-pressed="${armed ? "true" : "false"}"
             style="left:${leftPct}%;top:${topPct}%;">
             <span class="pin-capsule">
-              <span class="pin-orb" style="color:${meta.color};background:radial-gradient(circle at 35% 30%, ${meta.hi}, ${meta.color});box-shadow:0 0 12px ${meta.glow};"></span>
+              <span class="pin-orb" style="color:${meta.color};animation-delay:${delay}s;background:radial-gradient(circle at 35% 30%, ${meta.hi}, ${meta.color});box-shadow:0 0 12px ${meta.glow};"></span>
             </span>
             <span class="pin-name">${esc(shortName)}</span>
           </button>`;

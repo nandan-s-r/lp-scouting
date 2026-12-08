@@ -222,8 +222,8 @@ function ringSvg(pct, color = "var(--gold)") {
     <div class="kpi-ring">
       <svg width="46" height="46" viewBox="0 0 46 46">
         <circle cx="23" cy="23" r="${r}" stroke="rgba(255,255,255,0.08)" stroke-width="4" fill="none" />
-        <circle cx="23" cy="23" r="${r}" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round"
-          stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
+        <circle class="kpi-ring-arc" cx="23" cy="23" r="${r}" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round"
+          stroke-dasharray="${c.toFixed(1)}" style="--ring-circumference:${c.toFixed(1)};--ring-target:${offset.toFixed(1)};stroke-dashoffset:${offset.toFixed(1)};" />
       </svg>
       <span class="kpi-ring-pct">${clamped}%</span>
     </div>

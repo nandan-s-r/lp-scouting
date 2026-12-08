@@ -442,6 +442,98 @@ html[data-theme="ivory"] {
 }
 
 /* ==========================================================================
+   8b. KPI RING DRAW, STAGGERED CASCADE & LIVE SCANNER MOTION
+   ========================================================================== */
+@keyframes kpiRingDraw {
+  from {
+    stroke-dashoffset: var(--ring-circumference, 113.1);
+  }
+  to {
+    stroke-dashoffset: var(--ring-target, 0);
+  }
+}
+
+.kpi-ring-arc {
+  stroke-dashoffset: var(--ring-circumference, 113.1);
+  animation: kpiRingDraw 0.95s var(--motion-spring) 0.1s forwards;
+}
+
+@keyframes cascadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.runs-list > *,
+.keys-grid > *,
+.india-armed-list > *,
+.arch-flow > .arch-node,
+.unlock-preview-pills > .badge,
+.tab-panel.active tbody > tr {
+  animation: cascadeIn 0.38s var(--motion-spring) both;
+}
+
+.runs-list > *:nth-child(2),
+.keys-grid > *:nth-child(2),
+.india-armed-list > *:nth-child(2),
+.arch-flow > .arch-node:nth-child(3),
+.unlock-preview-pills > .badge:nth-child(2),
+.tab-panel.active tbody > tr:nth-child(2) { animation-delay: 0.05s; }
+.runs-list > *:nth-child(3),
+.keys-grid > *:nth-child(3),
+.india-armed-list > *:nth-child(3),
+.arch-flow > .arch-node:nth-child(5),
+.unlock-preview-pills > .badge:nth-child(3),
+.tab-panel.active tbody > tr:nth-child(3) { animation-delay: 0.10s; }
+.runs-list > *:nth-child(4),
+.keys-grid > *:nth-child(4),
+.india-armed-list > *:nth-child(4),
+.arch-flow > .arch-node:nth-child(7),
+.tab-panel.active tbody > tr:nth-child(4) { animation-delay: 0.15s; }
+.runs-list > *:nth-child(5),
+.keys-grid > *:nth-child(5),
+.india-armed-list > *:nth-child(5),
+.arch-flow > .arch-node:nth-child(9),
+.tab-panel.active tbody > tr:nth-child(5) { animation-delay: 0.20s; }
+.runs-list > *:nth-child(n+6),
+.keys-grid > *:nth-child(n+6),
+.india-armed-list > *:nth-child(n+6),
+.tab-panel.active tbody > tr:nth-child(n+6) { animation-delay: 0.24s; }
+
+@keyframes activeStepScan {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+.step-node.active {
+  position: relative;
+  overflow: hidden;
+}
+.step-node.active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.11), transparent);
+  animation: activeStepScan 1.9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes unlockFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+.unlock-card:not(.is-shake) {
+  animation: fadeRise 0.34s var(--motion-spring), unlockFloat 6.5s ease-in-out 0.4s infinite;
+}
+
+/* ==========================================================================
    9. ACCESSIBILITY: REDUCED MOTION
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
