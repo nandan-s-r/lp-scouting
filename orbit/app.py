@@ -289,13 +289,18 @@ def create_orbit_app(
     def publish_run(run_id: str) -> dict[str, Any]:
         keys = db.get_effective_keys()
         sa_raw = keys.get("GOOGLE_SERVICE_ACCOUNT_JSON", "")
+        share_emails = [
+            e.strip()
+            for e in (keys.get("GOOGLE_SHARE_EMAILS") or "").split(",")
+            if e.strip()
+        ]
         if not sa_raw:
             raise HTTPException(
                 status_code=400,
                 detail="Configure GOOGLE_SERVICE_ACCOUNT_JSON in Orbit Connections to publish from Render.",
             )
         try:
-            client = GoogleAPISheetsClient(json.loads(sa_raw))
+            client = GoogleAPISheetsClient(json.loads(sa_raw), share_emails=share_emails)
             pub = publish_run_to_sheets(workspace_root, run_id, client)
             sync_run_snapshot_to_db(workspace_root, db, run_id, status="published")
             return pub

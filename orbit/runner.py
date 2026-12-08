@@ -465,9 +465,14 @@ def execute_orbit_run(
         validation = validate_run_records(workspace_root, store)
         store.claim_task("task_08_sheets_publish")
         sa_raw = keys.get("GOOGLE_SERVICE_ACCOUNT_JSON", "")
+        share_emails = [
+            e.strip()
+            for e in (keys.get("GOOGLE_SHARE_EMAILS") or "").split(",")
+            if e.strip()
+        ]
         if sa_raw and validation.valid:
             try:
-                client = GoogleAPISheetsClient(json.loads(sa_raw))
+                client = GoogleAPISheetsClient(json.loads(sa_raw), share_emails=share_emails)
                 pub = publish_run_to_sheets(workspace_root, run_id, client)
                 store.complete_task("task_08_sheets_publish", checkpoint={"readback": pub["readback_verified"]})
             except Exception as exc:

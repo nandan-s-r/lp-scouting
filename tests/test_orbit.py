@@ -69,6 +69,7 @@ def test_orbit_encrypted_keys_passcode_and_gemini_groq_api(
                 "GROQ_API_KEY": "gsk_FixtureGroqKey1234567890",
                 "FIRECRAWL_API_KEY": "fc_FixtureFirecrawl1234567890",
                 "HYPERBROWSER_API_KEY": "hb_FixtureHyperbrowser123456",
+                "GOOGLE_SHARE_EMAILS": "teammate@247vc.in, analyst@247vc.in",
             }
         },
     )
@@ -79,6 +80,15 @@ def test_orbit_encrypted_keys_passcode_and_gemini_groq_api(
     assert save_res.json()["keys"]["GEMINI_API_KEY"]["configured"] is True
     assert save_res.json()["keys"]["GROQ_API_KEY"]["configured"] is True
     assert save_res.json()["keys"]["HYPERBROWSER_API_KEY"]["source"] == "orbit_vault"
+    assert save_res.json()["keys"]["GOOGLE_SHARE_EMAILS"]["configured"] is True
+
+    # Redesigned Orbit UI shell & static assets serve cleanly
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "Orbit" in home.text
+    assert "app.js" in home.text
+    assert client.get("/static/styles.css").status_code == 200
+    assert client.get("/static/app.js").status_code == 200
 
     # Invalid Google Service Account JSON is rejected cleanly
     bad_sa = client.post(
@@ -204,3 +214,76 @@ def test_orbit_run_lifecycle_with_mocked_groq_and_web_providers(
     fetched = client.get(f"/api/runs/{run_id}")
     assert fetched.status_code == 200
     assert fetched.json()["candidates"][0]["person_or_family"] == "Rajesh Mehta [FIXTURE]"
+
+
+def test_google_sheets_private_team_share_never_public(monkeypatch: pytest.MonkeyPatch) -> None:
+    from integrations import sheets_adapter
+
+    created_permissions: list[dict] = []
+
+    class FakeExec:
+        def __init__(self, payload: dict) -> None:
+            self._payload = payload
+
+        def execute(self) -> dict:
+            return self._payload
+
+    class FakePermissions:
+        def create(self, **kwargs):
+            created_permissions.append(kwargs)
+            return FakeExec({"id": "perm-1"})
+
+    class FakeDriveService:
+        def permissions(self):
+            return FakePermissions()
+
+    class FakeSpreadsheets:
+        def create(self, body=None, fields=None):
+            return FakeExec(
+                {
+                    "spreadsheetId": "sheet-fixture-123",
+                    "spreadsheetUrl": "https://docs.google.com/spreadsheets/d/sheet-fixture-123",
+                }
+            )
+
+        def get(self, spreadsheetId=None, fields=None):
+            return FakeExec({"sheets": [{"properties": {"title": "Sheet1"}}]})
+
+        def batchUpdate(self, spreadsheetId=None, body=None):
+            return FakeExec({})
+
+    class FakeSheetsService:
+        def spreadsheets(self):
+            return FakeSpreadsheets()
+
+    import google.oauth2.service_account as service_account_mod
+    import googleapiclient.discovery as discovery_mod
+
+    monkeypatch.setattr(
+        service_account_mod.Credentials,
+        "from_service_account_info",
+        staticmethod(lambda info, scopes=None: object()),
+    )
+
+    def fake_build(service_name, version, credentials=None, cache_discovery=False):
+        return FakeSheetsService() if service_name == "sheets" else FakeDriveService()
+
+    monkeypatch.setattr(discovery_mod, "build", fake_build)
+
+    client = sheets_adapter.GoogleAPISheetsClient(
+        {"type": "service_account", "client_email": "bot@proj.iam.gserviceaccount.com"},
+        share_emails=["teammate@247vc.in", "partner@247vc.in"],
+    )
+    res = client.create_spreadsheet("247 VC — Fixture Run", ["Prospects"])
+    assert res["spreadsheet_id"] == "sheet-fixture-123"
+    assert len(created_permissions) == 2
+    for call in created_permissions:
+        assert call["fileId"] == "sheet-fixture-123"
+        assert call["sendNotificationEmail"] is False
+        assert call["body"]["type"] == "user"
+        assert call["body"]["role"] == "writer"
+        assert call["body"]["type"] != "anyone"
+    assert {c["body"]["emailAddress"] for c in created_permissions} == {
+        "teammate@247vc.in",
+        "partner@247vc.in",
+    }

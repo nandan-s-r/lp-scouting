@@ -573,7 +573,12 @@ class GoogleAPISheetsClient:
         "https://www.googleapis.com/auth/drive",
     ]
 
-    def __init__(self, service_account_info: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        service_account_info: dict[str, Any],
+        *,
+        share_emails: list[str] | None = None,
+    ) -> None:
         from google.oauth2 import service_account
         from googleapiclient.discovery import build
 
@@ -581,7 +586,18 @@ class GoogleAPISheetsClient:
             service_account_info, scopes=self.SCOPES
         )
         self.service = build("sheets", "v4", credentials=creds, cache_discovery=False)
+        self.drive_service = build("drive", "v3", credentials=creds, cache_discovery=False)
         self.service_account_email = service_account_info.get("client_email", "")
+        self.share_emails = [e.strip() for e in (share_emails or []) if e and "@" in e]
+
+    def _share_privately_with_team(self, spreadsheet_id: str) -> None:
+        """Grant private writer access ONLY to explicitly configured team emails (never public)."""
+        for email in self.share_emails:
+            self.drive_service.permissions().create(
+                fileId=spreadsheet_id,
+                sendNotificationEmail=False,
+                body={"type": "user", "role": "writer", "emailAddress": email},
+            ).execute()
 
     def create_spreadsheet(self, title: str, tab_names: list[str]) -> dict[str, str]:
         body = {
@@ -596,6 +612,7 @@ class GoogleAPISheetsClient:
         )
         if not sid:
             raise SheetsError(f"Failed to create spreadsheet: {created}")
+        self._share_privately_with_team(sid)
         return {"spreadsheet_id": sid, "spreadsheet_url": url}
 
     def read_tab(self, spreadsheet_id: str, tab_name: str) -> list[list[str]]:

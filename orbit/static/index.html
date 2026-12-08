@@ -3,133 +3,236 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Orbit — 247 VC LP Scouting Platform</title>
+  <title>Orbit · 247 VC LP Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="orb-dot"></div>
-      <div>
-        <h1>Orbit</h1>
-        <p class="subtitle">247 VC · India LP Scouting Intelligence (Policy v2.0.0)</p>
+  <div class="shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)" />
+            <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Orbit</div>
+          <div class="brand-sub">247 VC · Policy v2.0.0</div>
+        </div>
       </div>
-    </div>
-    <nav class="nav-tabs" id="nav-tabs">
-      <button class="tab active" data-tab="launchpad">Launchpad &amp; Runs</button>
-      <button class="tab" data-tab="connections">Connections &amp; API Keys</button>
-      <button class="tab" data-tab="inspector">Run Inspector</button>
-      <button class="tab" data-tab="sources">Sources &amp; Rules</button>
-    </nav>
-    <div class="passcode-box" id="passcode-box" hidden>
-      <input type="password" id="passcode-input" placeholder="Team passcode" />
-      <button class="btn-sm" id="save-passcode-btn">Unlock</button>
-    </div>
-  </header>
 
-  <main class="container">
-    <section id="banner" class="banner"></section>
+      <nav class="side-nav" id="nav-tabs">
+        <button class="nav-btn active" data-tab="launchpad">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>Launchpad &amp; Runs</span>
+        </button>
+        <button class="nav-btn" data-tab="inspector">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+          <span>Run Inspector</span>
+          <span class="nav-count" id="nav-run-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="connections">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 7h3a4 4 0 0 1 0 8h-3m-6 0H6a4 4 0 0 1 0-8h3"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span>Connections &amp; Vault</span>
+          <span class="nav-count" id="nav-key-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="sources">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+          <span>Sources &amp; Rules</span>
+        </button>
+      </nav>
 
-    <!-- TAB 1: LAUNCHPAD & RUNS -->
-    <section id="tab-launchpad" class="tab-panel active">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Start New LP Scouting Run</h2>
-          <p class="muted">Discovers lesser-known Indian promoters, business families &amp; family offices (`Region → State → Cluster`), enforces the &gt;₹150 Cr qualification rule, and writes a new 5-tab Google Sheet per run.</p>
-          <form id="new-run-form" class="form-stack">
-            <div class="row-2">
-              <label>Prospect Sector *
-                <input id="run-sector" required placeholder="e.g. Specialty Chemicals, Auto Components, Textiles" />
-              </label>
-              <label>Target Group (Optional)
-                <input id="run-target-group" placeholder="e.g. Traditional industrial families" />
-              </label>
+      <div class="side-section">
+        <div class="side-label">System Readiness</div>
+        <div id="readiness-list" class="readiness-list"></div>
+      </div>
+
+      <div class="mandate-card">
+        <div class="mandate-title">247 VC Mandate</div>
+        <div class="mandate-grid">
+          <div><span>Fund Size</span><strong>₹250 Cr</strong></div>
+          <div><span>Min LP</span><strong>₹1 Cr</strong></div>
+          <div><span>Threshold</span><strong>&gt;₹150 Cr</strong></div>
+          <div><span>Focus</span><strong>India</strong></div>
+        </div>
+        <div class="mandate-note">Net worth OR controlled company net assets &gt;₹150 Cr. Lesser-known regional promoters prioritized.</div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Launchpad &amp; Runs</h1>
+          <p id="page-subtitle" class="subtitle">Orchestrate multi-agent India LP scouting across Gemini, Groq, and public-web providers.</p>
+        </div>
+        <div class="topbar-right">
+          <div class="passcode-box" id="passcode-box" hidden>
+            <input type="password" id="passcode-input" placeholder="Team passcode" />
+            <button class="btn btn-sm" id="save-passcode-btn">Unlock</button>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="quick-keys-btn">Manage Keys</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- TAB 1: LAUNCHPAD -->
+        <section id="tab-launchpad" class="tab-panel active">
+          <div class="kpi-grid" id="kpi-grid"></div>
+
+          <div class="split-layout">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>New LP Scouting Assignment</h2>
+                  <p class="muted">Regional discovery runs concurrently; every run outputs a new 5-tab Google Sheet with read-back verification.</p>
+                </div>
+              </div>
+              <form id="new-run-form" class="form-stack">
+                <div class="row-2">
+                  <label>Prospect Sector *
+                    <input id="run-sector" required placeholder="e.g. Specialty Chemicals, Auto Components, Textiles" />
+                  </label>
+                  <label>Target Group (Optional)
+                    <input id="run-target-group" placeholder="e.g. Traditional industrial families" />
+                  </label>
+                </div>
+                <label>Research Objective
+                  <input id="run-prompt" placeholder="Scout lesser-known LP prospects across India" />
+                </label>
+                <div class="row-2">
+                  <label>Reasoning LLM *
+                    <select id="run-llm-provider">
+                      <option value="gemini">Google Gemini</option>
+                      <option value="groq">Groq</option>
+                    </select>
+                  </label>
+                  <label>Model
+                    <select id="run-llm-model"></select>
+                  </label>
+                </div>
+                <div class="row-3">
+                  <label>Credit Cap
+                    <input id="run-max-credits" type="number" value="120" min="1" />
+                  </label>
+                  <label>Search Cap
+                    <input id="run-max-searches" type="number" value="8" min="1" />
+                  </label>
+                  <label>Page Cap
+                    <input id="run-max-pages" type="number" value="20" min="1" />
+                  </label>
+                </div>
+
+                <div>
+                  <div class="field-label">Target States &amp; Industrial Clusters</div>
+                  <div id="region-chips" class="chip-grid"></div>
+                  <div class="row-custom-chip">
+                    <input id="custom-region-input" placeholder="Add custom Region:State:Cluster (e.g. East:Odisha:Rourkela)" />
+                    <button type="button" class="btn btn-sm btn-ghost" id="add-region-btn">Add</button>
+                  </div>
+                </div>
+
+                <div class="form-footer">
+                  <button type="submit" class="btn btn-primary">Launch Multi-Agent Run</button>
+                  <span id="launch-status" class="status-msg"></span>
+                </div>
+              </form>
             </div>
-            <label>Assignment Prompt
-              <input id="run-prompt" placeholder="Scout lesser-known LP prospects across India" />
-            </label>
-            <div class="row-2">
-              <label>LLM Provider *
-                <select id="run-llm-provider">
-                  <option value="gemini">Google Gemini</option>
-                  <option value="groq">Groq</option>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Recent Scouting Runs</h2>
+                  <p class="muted">Click any run to open the pipeline stepper, prospects, and Contacts drawer.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="refresh-runs-list-btn">Refresh</button>
+              </div>
+              <div id="runs-list" class="runs-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: RUN INSPECTOR -->
+        <section id="tab-inspector" class="tab-panel">
+          <div class="card">
+            <div class="inspector-head">
+              <div>
+                <h2 id="insp-title">No Run Selected</h2>
+                <p id="insp-meta" class="muted">Select a run from Launchpad to inspect progress, ₹150 Cr qualification, Contacts, and Evidence.</p>
+              </div>
+              <div class="actions">
+                <button id="refresh-run-btn" class="btn btn-ghost btn-sm">Refresh</button>
+                <button id="publish-run-btn" class="btn btn-primary btn-sm">Publish / Verify Google Sheet</button>
+              </div>
+            </div>
+
+            <div id="insp-stepper" class="stepper"></div>
+            <div id="insp-sheet-link" class="sheet-banner"></div>
+
+            <div class="inspector-toolbar">
+              <div class="subtabs" id="insp-subtabs">
+                <button class="subtab active" data-sub="prospects">Prospects &amp; Review</button>
+                <button class="subtab" data-sub="contacts">Contacts (6-Level)</button>
+                <button class="subtab" data-sub="evidence">Evidence Claims</button>
+                <button class="subtab" data-sub="coverage">Coverage &amp; Tasks</button>
+              </div>
+              <div class="filter-bar">
+                <input id="insp-search" placeholder="Search person, company, state..." />
+                <select id="insp-filter">
+                  <option value="all">All Statuses</option>
+                  <option value="Evidence-supported prospect">Evidence-Supported</option>
+                  <option value="Needs Review">Needs Review</option>
+                  <option value="P1">Priority P1</option>
                 </select>
-              </label>
-              <label>Model
-                <select id="run-llm-model"></select>
-              </label>
+              </div>
             </div>
-            <div class="row-3">
-              <label>Max Credits
-                <input id="run-max-credits" type="number" value="120" min="1" />
-              </label>
-              <label>Max Searches
-                <input id="run-max-searches" type="number" value="8" min="1" />
-              </label>
-              <label>Max Pages
-                <input id="run-max-pages" type="number" value="20" min="1" />
-              </label>
-            </div>
-            <label>State &amp; Cluster Coverage (Region:State:Cluster, comma-separated)
-              <input id="run-regions" value="West:Maharashtra:Pune-Chakan,South:Tamil Nadu:Chennai-Hosur,North:Haryana:Manesar-Faridabad" />
-            </label>
-            <div class="actions">
-              <button type="submit" class="btn-primary">Launch Multi-Agent Run</button>
-              <span id="launch-status" class="status-msg"></span>
-            </div>
-          </form>
-        </div>
 
-        <div class="card">
-          <h2>Monthly Credit Ledger &amp; Provider Health</h2>
-          <div id="credit-summary" class="stack-sm"></div>
-          <h3 class="mt">Recent Runs</h3>
-          <div id="runs-list" class="runs-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: CONNECTIONS & BYOK KEYS -->
-    <section id="tab-connections" class="tab-panel">
-      <div class="card">
-        <h2>Connections &amp; API Keys (Encrypted in Orbit Vault)</h2>
-        <p class="muted">Team members can post their own <strong>Gemini</strong> or <strong>Groq</strong> LLM keys, <strong>Firecrawl</strong> (1,100/mo), <strong>Tavily</strong>, <strong>Spider Crawl</strong>, <strong>Hyperbrowser</strong> (5,000/mo), and <strong>Google Sheets Service Account JSON</strong>. Stored keys are encrypted at rest and never returned raw.</p>
-        <div id="keys-grid" class="keys-grid"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: RUN INSPECTOR -->
-    <section id="tab-inspector" class="tab-panel">
-      <div class="card">
-        <div class="inspector-head">
-          <div>
-            <h2 id="insp-title">Select a run to inspect</h2>
-            <p id="insp-meta" class="muted"></p>
+            <div id="insp-body" class="mt"></div>
           </div>
-          <div class="actions">
-            <button id="refresh-run-btn" class="btn-sm">Refresh</button>
-            <button id="publish-run-btn" class="btn-primary">Publish / Verify Google Sheet</button>
-          </div>
-        </div>
-        <div id="insp-sheet-link" class="sheet-banner"></div>
-        <div class="subtabs" id="insp-subtabs">
-          <button class="subtab active" data-sub="prospects">Prospects &amp; Needs Review</button>
-          <button class="subtab" data-sub="contacts">Contacts (6-Level Fallback)</button>
-          <button class="subtab" data-sub="evidence">Evidence Claims</button>
-          <button class="subtab" data-sub="coverage">Coverage &amp; Tasks</button>
-        </div>
-        <div id="insp-body" class="mt"></div>
-      </div>
-    </section>
+        </section>
 
-    <!-- TAB 4: SOURCES & RULES -->
-    <section id="tab-sources" class="tab-panel">
-      <div class="card">
-        <h2>Public Source Routes &amp; Policy v2.0.0 Guardrails</h2>
-        <div id="sources-table-wrap"></div>
+        <!-- TAB 3: CONNECTIONS & VAULT -->
+        <section id="tab-connections" class="tab-panel">
+          <div id="keys-sections" class="vault-sections"></div>
+        </section>
+
+        <!-- TAB 4: SOURCES & RULES -->
+        <section id="tab-sources" class="tab-panel">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Public Source Routes &amp; Access States</h2>
+                <p class="muted">Openly accessible web routes only. Restricted portals (`login_required`, `payment_required`, `captcha_required`) automatically route to fallbacks.</p>
+              </div>
+            </div>
+            <div id="sources-table-wrap" class="mt"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER PROSPECT DRAWER -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="prospect-drawer" class="drawer" hidden>
+    <div class="drawer-head">
+      <div>
+        <div id="drawer-kicker" class="drawer-kicker"></div>
+        <h3 id="drawer-title"></h3>
       </div>
-    </section>
-  </main>
+      <button id="drawer-close" class="btn btn-ghost btn-sm">Close</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- TOAST STACK -->
+  <div id="toast-stack" class="toast-stack"></div>
 
   <script src="/static/app.js"></script>
 </body>
