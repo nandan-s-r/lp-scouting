@@ -5,6 +5,8 @@ const state = {
   selectedRun: null,
   activeSubtab: "prospects",
   passcode: localStorage.getItem("orbit_passcode") || "",
+  theme: localStorage.getItem("orbit_theme") || "obsidian",
+  pollTimer: null,
   selectedRegions: [
     { region: "West", state: "Maharashtra", clusters: ["Pune-Chakan"] },
     { region: "South", state: "Tamil Nadu", clusters: ["Chennai-Hosur"] },
@@ -23,38 +25,41 @@ const PRESET_REGIONS = [
 
 const KEY_GROUPS = [
   {
-    title: "1. Reasoning LLM Engines (Choose Gemini or Groq)",
-    subtitle: "Your team can post either a Google Gemini API key or a Groq API key (or both).",
+    kicker: "STAGE 01 · REASONING",
+    title: "Reasoning LLM Engines (Choose Gemini or Groq)",
+    subtitle: "Your team can connect either Google Gemini or Groq (or both) and choose models per run.",
     items: [
       { id: "GEMINI_API_KEY", label: "Google Gemini API Key", testId: "gemini", placeholder: "AIza...", kind: "password", note: "Supports gemini-2.5-flash & gemini-2.5-pro" },
       { id: "GROQ_API_KEY", label: "Groq API Key", testId: "groq", placeholder: "gsk_...", kind: "password", note: "Supports llama-3.3-70b-versatile & qwen-qwq-32b" },
     ],
   },
   {
-    title: "2. Public Web Discovery & Crawl Providers",
-    subtitle: "Requests share caches across parallel agents and respect monthly ceilings.",
+    kicker: "STAGE 02 · PUBLIC WEB",
+    title: "Public Web Discovery & Crawl Providers",
+    subtitle: "Requests coalesce in-flight, share run caches across parallel agents, and enforce credit ceilings.",
     items: [
       { id: "FIRECRAWL_API_KEY", label: "Firecrawl API Key", testId: "firecrawl", placeholder: "fc_...", kind: "password", note: "Monthly ceiling: 1,100 credits" },
-      { id: "TAVILY_API_KEY", label: "Tavily API Key", testId: "tavily", placeholder: "tvly-...", kind: "password", note: "Web search & extraction" },
-      { id: "SPIDER_API_KEY", label: "Spider Crawl API Key", testId: "spider", placeholder: "sk-...", kind: "password", note: "Fast site crawl & links" },
+      { id: "TAVILY_API_KEY", label: "Tavily API Key", testId: "tavily", placeholder: "tvly-...", kind: "password", note: "Targeted web search & extraction" },
+      { id: "SPIDER_API_KEY", label: "Spider Crawl API Key", testId: "spider", placeholder: "sk-...", kind: "password", note: "High-speed directory & site crawl" },
       { id: "HYPERBROWSER_API_KEY", label: "Hyperbrowser API Key", testId: "hyperbrowser", placeholder: "hb_...", kind: "password", note: "Monthly ceiling: 5,000 credits" },
     ],
   },
   {
-    title: "3. Google Sheets Cloud Delivery (5-Tab Output + Private Team Share)",
-    subtitle: "Service Account JSON creates new run spreadsheets; Private Share Emails grant editor access ONLY to your team (never public).",
+    kicker: "STAGE 03 · PRIVATE SHEETS",
+    title: "Google Sheets Cloud Delivery (5-Tab Output + Private Team Share)",
+    subtitle: "Service Account JSON creates one new 5-tab sheet per run; Private Team Share Emails grant Writer access ONLY to your team (never public).",
     items: [
-      { id: "GOOGLE_SERVICE_ACCOUNT_JSON", label: "Google Sheets Service Account JSON", testId: "google_sheets", placeholder: '{"type":"service_account","client_email":...}', kind: "sa_json", note: "Enable Sheets + Drive APIs in Google Cloud" },
-      { id: "GOOGLE_SHARE_EMAILS", label: "Private Team Share Emails (comma-separated)", testId: null, placeholder: "analyst@247vc.in, partner@247vc.in", kind: "text", note: "Automatically granted private Writer access on created sheets" },
+      { id: "GOOGLE_SERVICE_ACCOUNT_JSON", label: "Google Sheets Service Account JSON", testId: "google_sheets", placeholder: '{"type":"service_account","client_email":...}', kind: "sa_json", note: "Enable Sheets API v4 + Drive API v3 in Google Cloud" },
+      { id: "GOOGLE_SHARE_EMAILS", label: "Private Team Share Emails (comma-separated)", testId: null, placeholder: "analyst@247vc.in, partner@247vc.in", kind: "text", note: "Automatically granted private Writer permission on created sheets" },
     ],
   },
 ];
 
 const TAB_TITLES = {
-  launchpad: ["Launchpad & Runs", "Orchestrate parallel India LP scouting across Gemini, Groq, and public-web providers."],
+  launchpad: ["Launchpad & Runs", "Orchestrate multi-agent India LP scouting across Gemini, Groq, and public-web providers."],
   inspector: ["Run Inspector", "Audit 5-pass execution, >₹150 Cr qualification, separate Contacts, and Google Sheets read-back."],
-  connections: ["Connections & BYOK Vault", "Keys are Fernet-encrypted at rest in PostgreSQL/SQLite and masked in all responses."],
-  sources: ["Sources & Policy v2.0.0", "Open-web routing table with automatic fallback when login, payment, or CAPTCHA occurs."],
+  connections: ["Connections & Vault", "Fernet-encrypted BYOK credential vault with masked reads and private Drive ACLs."],
+  sources: ["Sources & Rules", "Open-web routing table with automatic fallback when login, payment, or CAPTCHA occurs."],
 };
 
 function esc(val) {
@@ -68,6 +73,22 @@ function toast(msg, type = "ok") {
   node.textContent = msg;
   stack.appendChild(node);
   setTimeout(() => node.remove(), 4200);
+}
+
+window.copyText = async (value, label = "Copied") => {
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    toast(`${label}: ${value}`);
+  } catch {
+    toast("Clipboard access unavailable in this context.", "err");
+  }
+};
+
+function applyTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("orbit_theme", theme);
 }
 
 async function api(path, options = {}) {
@@ -85,6 +106,15 @@ function switchTab(name) {
   const [title, sub] = TAB_TITLES[name] || ["Orbit", ""];
   document.getElementById("page-title").textContent = title;
   document.getElementById("page-subtitle").textContent = sub;
+}
+
+function syncLlmProviderUi(provider) {
+  const sel = document.getElementById("run-llm-provider");
+  sel.value = provider;
+  document.querySelectorAll("#llm-provider-cards .llm-card").forEach((c) => {
+    c.classList.toggle("active", c.dataset.provider === provider);
+  });
+  populateModels();
 }
 
 function populateModels() {
@@ -107,7 +137,7 @@ function renderSidebarReadiness() {
 
   document.getElementById("readiness-list").innerHTML = [
     ["LLM (Gemini / Groq)", llmOk],
-    ["Web Search / Crawl", webOk],
+    ["Web Discovery APIs", webOk],
     ["Google Sheets SA", sheetsOk],
   ]
     .map(
@@ -127,24 +157,24 @@ function renderKpis() {
 
   document.getElementById("kpi-grid").innerHTML = `
     <div class="kpi-card">
-      <div class="kpi-label"><span>Firecrawl Allowance</span><span>${fcPct}%</span></div>
+      <div class="kpi-label"><span>Firecrawl Allowance</span><span class="kpi-pill">${fcPct}%</span></div>
       <div class="kpi-val">${fc.remaining_allowance_estimate} / ${fc.monthly_ceiling_credits}</div>
       <div class="progress-track"><div class="progress-fill" style="width:${fcPct}%"></div></div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label"><span>Hyperbrowser Allowance</span><span>${hbPct}%</span></div>
+      <div class="kpi-label"><span>Hyperbrowser Allowance</span><span class="kpi-pill">${hbPct}%</span></div>
       <div class="kpi-val">${hb.remaining_allowance_estimate} / ${hb.monthly_ceiling_credits}</div>
       <div class="progress-track"><div class="progress-fill" style="width:${hbPct}%"></div></div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label"><span>Total Runs</span><span>v2.0.0</span></div>
+      <div class="kpi-label"><span>Scouting Missions</span><span class="kpi-pill">v2.0.0</span></div>
       <div class="kpi-val">${state.runs.length}</div>
-      <div class="muted">1 new Sheet per run</div>
+      <div class="muted">1 new 5-tab Sheet per run</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label"><span>Prospects Tracked</span><span>&gt;₹150 Cr</span></div>
+      <div class="kpi-label"><span>Prospects Qualified</span><span class="kpi-pill">&gt;₹150 Cr</span></div>
       <div class="kpi-val">${totalProspects}</div>
-      <div class="muted">India cluster coverage</div>
+      <div class="muted">Verified India LP candidates</div>
     </div>
   `;
 }
@@ -157,7 +187,11 @@ function renderRegionChips() {
   document.getElementById("region-chips").innerHTML = all
     .map((r, idx) => {
       const selected = state.selectedRegions.some((s) => s.state === r.state && s.region === r.region);
-      return `<div class="chip ${selected ? "selected" : ""}" onclick="toggleRegion(${idx})">${esc(r.state)} · ${esc((r.clusters || []).join("/"))}</div>`;
+      return `
+        <div class="chip ${selected ? "selected" : ""}" onclick="toggleRegion(${idx})">
+          <span class="chip-region">${esc(r.region.toUpperCase())}</span>
+          <span>${esc(r.state)} · ${esc((r.clusters || []).join("/"))}</span>
+        </div>`;
     })
     .join("");
 }
@@ -178,7 +212,8 @@ function renderVault() {
   const keys = state.overview?.keys || {};
   document.getElementById("keys-sections").innerHTML = KEY_GROUPS.map(
     (grp) => `
-    <div class="card">
+    <div class="card card-elevated">
+      <div class="card-kicker">${esc(grp.kicker)}</div>
       <h2>${esc(grp.title)}</h2>
       <p class="muted">${esc(grp.subtitle)}</p>
       <div class="keys-grid">
@@ -189,10 +224,20 @@ function renderVault() {
             if (item.kind === "sa_json") {
               inputHtml = `
                 <textarea id="inp-${item.id}" placeholder='${esc(item.placeholder)}'></textarea>
-                <input type="file" id="file-${item.id}" accept=".json,application/json" style="font-size:0.78rem;padding:6px;" onchange="loadSaFile(event, '${item.id}')" />
+                <div class="dropzone" id="drop-${item.id}" onclick="document.getElementById('file-${item.id}').click()" ondragover="handleJsonDragOver(event, '${item.id}')" ondragleave="handleJsonDragLeave('${item.id}')" ondrop="handleJsonDrop(event, '${item.id}')">
+                  Drop Service Account <strong>.json</strong> file here, or click to browse
+                  <input type="file" id="file-${item.id}" accept=".json,application/json" hidden onchange="loadSaFile(event, '${item.id}')" />
+                </div>
               `;
+            } else if (item.kind === "text") {
+              inputHtml = `<input type="text" id="inp-${item.id}" placeholder="${esc(item.placeholder)}" value="${info.configured ? esc(info.masked) : ""}" />`;
             } else {
-              inputHtml = `<input type="${item.kind === "text" ? "text" : "password"}" id="inp-${item.id}" placeholder="${esc(item.placeholder)}" value="${item.kind === "text" && info.configured ? esc(info.masked) : ""}" />`;
+              inputHtml = `
+                <div class="secret-input-row">
+                  <input type="password" id="inp-${item.id}" placeholder="${esc(item.placeholder)}" />
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="toggleReveal('${item.id}', this)">Show</button>
+                </div>
+              `;
             }
             return `
               <div class="key-card">
@@ -218,8 +263,15 @@ function renderVault() {
   ).join("");
 }
 
-window.loadSaFile = (event, keyId) => {
-  const file = event.target.files?.[0];
+window.toggleReveal = (keyId, btn) => {
+  const inp = document.getElementById(`inp-${keyId}`);
+  if (!inp) return;
+  const isPw = inp.type === "password";
+  inp.type = isPw ? "text" : "password";
+  btn.textContent = isPw ? "Hide" : "Show";
+};
+
+function readJsonFileInto(file, keyId) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
@@ -227,6 +279,20 @@ window.loadSaFile = (event, keyId) => {
     toast(`Loaded ${file.name} — click Save to encrypt into Orbit Vault.`);
   };
   reader.readAsText(file);
+}
+
+window.loadSaFile = (event, keyId) => readJsonFileInto(event.target.files?.[0], keyId);
+window.handleJsonDragOver = (event, keyId) => {
+  event.preventDefault();
+  document.getElementById(`drop-${keyId}`)?.classList.add("drag");
+};
+window.handleJsonDragLeave = (keyId) => {
+  document.getElementById(`drop-${keyId}`)?.classList.remove("drag");
+};
+window.handleJsonDrop = (event, keyId) => {
+  event.preventDefault();
+  document.getElementById(`drop-${keyId}`)?.classList.remove("drag");
+  readJsonFileInto(event.dataTransfer?.files?.[0], keyId);
 };
 
 window.saveOneKey = async (keyId) => {
@@ -261,7 +327,7 @@ window.testOneKey = async (keyId, provider) => {
   msg.textContent = "Testing...";
   try {
     const res = await api("/api/keys/test", { method: "POST", body: JSON.stringify({ provider, api_key: val }) });
-    msg.textContent = res.ok ? res.detail : res.detail;
+    msg.textContent = res.detail;
     toast(res.detail, res.ok ? "ok" : "err");
   } catch (e) {
     msg.textContent = e.message;
@@ -272,7 +338,7 @@ window.testOneKey = async (keyId, provider) => {
 function renderRunsList() {
   const el = document.getElementById("runs-list");
   if (!state.runs.length) {
-    el.innerHTML = `<p class="muted">No scouting runs yet. Launch your first sector run on the left.</p>`;
+    el.innerHTML = `<p class="muted">No scouting missions yet. Pick a preset or compose a sector run on the left.</p>`;
     return;
   }
   el.innerHTML = state.runs
@@ -283,11 +349,19 @@ function renderRunsList() {
           <strong>${esc(r.sector)}</strong>
           <div class="run-meta-line">${esc(r.run_id)} · ${esc(r.llm_provider || "-")}/${esc(r.llm_model || "-")} · ${(r.candidates || []).length} prospects</div>
         </div>
-        <span class="badge ${r.status === "completed" ? "ok" : "warn"}">${esc(r.status)}</span>
+        <span class="badge ${r.status === "completed" ? "ok" : r.status === "failed" ? "warn" : "info"}">${esc(r.status)}</span>
       </div>
     `
     )
     .join("");
+}
+
+function stopRunPolling() {
+  if (state.pollTimer) {
+    clearInterval(state.pollTimer);
+    state.pollTimer = null;
+  }
+  document.getElementById("insp-live-pill").hidden = true;
 }
 
 window.openRun = async (runId) => {
@@ -319,15 +393,27 @@ async function refreshInspector() {
   if (!state.selectedRunId) return;
   const run = await api(`/api/runs/${state.selectedRunId}`);
   state.selectedRun = run;
-  document.getElementById("insp-title").textContent = `${run.sector} (${run.run_id})`;
+  document.getElementById("insp-kicker").textContent = `RUN DOSSIER · ${run.run_id}`;
+  document.getElementById("insp-title").textContent = `${run.sector}`;
   document.getElementById("insp-meta").textContent = `Status: ${run.status} · LLM: ${run.llm_provider} (${run.llm_model}) · Candidates: ${(run.candidates || []).length} · Contacts: ${(run.contacts || []).length}`;
   renderStepper(run);
 
+  if (run.status === "running" || run.status === "queued") {
+    document.getElementById("insp-live-pill").hidden = false;
+    if (!state.pollTimer) {
+      state.pollTimer = setInterval(() => {
+        refreshInspector().catch(() => stopRunPolling());
+      }, 2500);
+    }
+  } else {
+    stopRunPolling();
+  }
+
   const sheetEl = document.getElementById("insp-sheet-link");
   if (run.spreadsheet_url) {
-    sheetEl.innerHTML = `<span>Google Sheet: <a href="${esc(run.spreadsheet_url)}" target="_blank">${esc(run.spreadsheet_url)}</a></span><span class="badge ${run.publication?.readback_verified ? "ok" : "warn"}">Read-back: ${run.publication?.readback_verified}</span>`;
+    sheetEl.innerHTML = `<span>Google Sheet (Private Team ACL): <a href="${esc(run.spreadsheet_url)}" target="_blank" rel="noopener">${esc(run.spreadsheet_url)}</a></span><span class="badge ${run.publication?.readback_verified ? "ok" : "warn"}">Read-back: ${run.publication?.readback_verified}</span>`;
   } else {
-    sheetEl.innerHTML = `<span>Google Sheet: Not published yet (${esc(run.publication?.status || "add Service Account JSON in Vault to publish")})</span><span class="badge info">5-tab ready</span>`;
+    sheetEl.innerHTML = `<span>Google Sheet: Not published yet (${esc(run.publication?.status || "add Service Account JSON in Vault to publish")})</span><span class="badge gold">5-tab ready</span>`;
   }
   renderInspectorBody();
 }
@@ -354,7 +440,7 @@ function renderInspectorBody() {
       .map(
         (p) => `
       <tr class="clickable" onclick="openProspectDrawer('${esc(p.prospect_id)}')">
-        <td><span class="badge info">${esc(p.priority_assessment?.priority)}</span><div class="run-meta-line">${esc(p.review_status)}</div></td>
+        <td><span class="badge gold">${esc(p.priority_assessment?.priority)}</span><div class="run-meta-line">${esc(p.review_status)}</div></td>
         <td><strong>${esc(p.person_or_family)}</strong><div class="run-meta-line">${esc(p.business_or_group)}</div></td>
         <td>${esc(p.capital_qualification?.qualification_basis)}<div class="run-meta-line">${esc(p.capital_qualification?.financial_metric)}: ${esc(p.capital_qualification?.amount ?? "N/A")} ${esc(p.capital_qualification?.currency)} (${esc(p.capital_qualification?.accounting_basis)})</div></td>
         <td>${esc(p.discovery_route)}<div class="run-meta-line">${esc(p.regional_connection)}</div></td>
@@ -371,14 +457,18 @@ function renderInspectorBody() {
       <tr>
         <td><strong>${esc(c.contact_person)}</strong><div class="run-meta-line">${esc(c.designation)}</div></td>
         <td><span class="badge ok">${esc(c.contact_type)}</span></td>
-        <td>${esc(c.email || "")}<br/>${esc(c.phone || "")}<br/>${esc(c.linkedin || "")}</td>
+        <td>
+          ${c.email ? `<button class="copy-pill" onclick="copyText('${esc(c.email)}', 'Email')">${esc(c.email)}</button>` : ""}
+          ${c.phone ? `<button class="copy-pill" onclick="copyText('${esc(c.phone)}', 'Phone')">${esc(c.phone)}</button>` : ""}
+          ${c.linkedin ? `<button class="copy-pill" onclick="copyText('${esc(c.linkedin)}', 'LinkedIn')">LinkedIn</button>` : ""}
+        </td>
         <td>${esc(c.relationship_evidence)}</td>
         <td>${esc(c.exact_source)}</td>
       </tr>
     `
       )
       .join("");
-    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Contact</th><th>Type</th><th>Channels</th><th>Relationship Evidence</th><th>Source</th></tr></thead><tbody>${rows || "<tr><td colspan='5'>No contacts extracted yet.</td></tr>"}</tbody></table></div>`;
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Contact</th><th>Type</th><th>Channels (click to copy)</th><th>Relationship Evidence</th><th>Source</th></tr></thead><tbody>${rows || "<tr><td colspan='5'>No contacts extracted yet.</td></tr>"}</tbody></table></div>`;
   } else if (state.activeSubtab === "evidence") {
     const rows = (run.claims || [])
       .map(
@@ -451,7 +541,20 @@ window.openProspectDrawer = (prospectId) => {
     </div>
     <div class="detail-box">
       <h4>Contacts (${contacts.length})</h4>
-      ${contacts.map((c) => `<div style="margin-bottom:8px;"><strong>${esc(c.contact_person)}</strong> (${esc(c.designation)}) <span class="badge ok">${esc(c.contact_type)}</span><div class="run-meta-line">${esc(c.email || "")} ${esc(c.phone || "")} ${esc(c.linkedin || "")}</div><div class="muted">${esc(c.relationship_evidence)}</div></div>`).join("") || "<p class='muted'>No contacts verified yet.</p>"}
+      ${contacts
+        .map(
+          (c) => `
+          <div style="margin-bottom:10px;">
+            <strong>${esc(c.contact_person)}</strong> (${esc(c.designation)}) <span class="badge ok">${esc(c.contact_type)}</span>
+            <div style="margin:5px 0;">
+              ${c.email ? `<button class="copy-pill" onclick="copyText('${esc(c.email)}', 'Email')">${esc(c.email)}</button>` : ""}
+              ${c.phone ? `<button class="copy-pill" onclick="copyText('${esc(c.phone)}', 'Phone')">${esc(c.phone)}</button>` : ""}
+              ${c.linkedin ? `<button class="copy-pill" onclick="copyText('${esc(c.linkedin)}', 'LinkedIn')">LinkedIn</button>` : ""}
+            </div>
+            <div class="muted">${esc(c.relationship_evidence)}</div>
+          </div>`
+        )
+        .join("") || "<p class='muted'>No contacts verified yet.</p>"}
     </div>
     <div class="detail-box">
       <h4>Evidence Claims (${claims.length})</h4>
@@ -490,10 +593,39 @@ async function boot() {
 }
 
 async function init() {
+  applyTheme(state.theme);
+
+  document.getElementById("theme-toggle-btn").addEventListener("click", () => {
+    applyTheme(state.theme === "obsidian" ? "ivory" : "obsidian");
+  });
+
   document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
   document.getElementById("quick-keys-btn").addEventListener("click", () => switchTab("connections"));
   document.getElementById("drawer-close").addEventListener("click", closeDrawer);
   document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeDrawer();
+    if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+      const search = document.getElementById("insp-search");
+      if (search && document.getElementById("tab-inspector").classList.contains("active")) {
+        e.preventDefault();
+        search.focus();
+      }
+    }
+  });
+
+  document.querySelectorAll("#sector-presets .preset-pill").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      document.getElementById("run-sector").value = btn.dataset.sector || "";
+      document.getElementById("run-target-group").value = btn.dataset.group || "";
+      toast(`Loaded preset: ${btn.dataset.sector}`);
+    })
+  );
+
+  document.querySelectorAll("#llm-provider-cards .llm-card").forEach((card) =>
+    card.addEventListener("click", () => syncLlmProviderUi(card.dataset.provider))
+  );
 
   document.querySelectorAll(".subtab").forEach((b) =>
     b.addEventListener("click", () => {
@@ -502,7 +634,7 @@ async function init() {
       renderInspectorBody();
     })
   );
-  document.getElementById("run-llm-provider").addEventListener("change", populateModels);
+  document.getElementById("run-llm-provider").addEventListener("change", (e) => syncLlmProviderUi(e.target.value));
   document.getElementById("insp-search").addEventListener("input", renderInspectorBody);
   document.getElementById("insp-filter").addEventListener("change", renderInspectorBody);
   document.getElementById("refresh-run-btn").addEventListener("click", refreshInspector);
