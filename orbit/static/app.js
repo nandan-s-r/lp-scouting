@@ -915,17 +915,38 @@ async function init() {
 
   document.getElementById("unlock-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const overlay = document.getElementById("unlock-overlay");
+    const card = overlay?.querySelector(".unlock-card");
+    const btn = document.getElementById("unlock-submit-btn");
+    const errEl = document.getElementById("unlock-error");
+    errEl.textContent = "";
+    card?.classList.remove("is-shake");
     state.passcode = document.getElementById("unlock-input").value;
     localStorage.setItem("orbit_passcode", state.passcode);
+    if (btn) btn.textContent = "Verifying…";
     try {
-      await boot();
-      if (document.getElementById("unlock-overlay").hidden) {
-        toast("Orbit workspace unlocked.");
-      } else {
-        document.getElementById("unlock-error").textContent = "Invalid passcode.";
+      const authRes = await fetch("/api/auth/status", {
+        headers: state.passcode ? { "X-Orbit-Passcode": state.passcode } : {},
+      }).then((r) => r.json());
+      if (authRes.auth_required && !authRes.unlocked) {
+        if (btn) btn.textContent = "Unlock Workspace →";
+        errEl.textContent = "Invalid passcode.";
+        void card?.offsetWidth;
+        card?.classList.add("is-shake");
+        document.getElementById("unlock-input")?.select();
+        return;
       }
+      if (btn) btn.textContent = "Access Granted";
+      overlay?.classList.add("is-unlocking");
+      setTimeout(async () => {
+        overlay?.classList.remove("is-unlocking");
+        await boot();
+        toast("Orbit workspace unlocked.");
+      }, 260);
     } catch (err) {
-      document.getElementById("unlock-error").textContent = err.message;
+      if (btn) btn.textContent = "Unlock Workspace →";
+      errEl.textContent = err.message;
+      card?.classList.add("is-shake");
     }
   });
 

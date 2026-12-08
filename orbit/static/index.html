@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=11" />
-  <link rel="stylesheet" href="/static/motion.css?v=11" />
+  <link rel="stylesheet" href="/static/styles.css?v=12" />
+  <link rel="stylesheet" href="/static/motion.css?v=12" />
 </head>
 <body>
   <canvas id="orbit-starfield" class="starfield-canvas" aria-hidden="true"></canvas>
@@ -21,19 +21,49 @@
 
   <!-- PASSCODE UNLOCK OVERLAY (Shown cleanly if ORBIT_ACCESS_PASSWORD is set) -->
   <div id="unlock-overlay" class="unlock-overlay" hidden>
-    <div class="unlock-card">
-      <div class="unlock-logo">
-        <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
-          <ellipse class="orbit-ring" cx="18" cy="18" rx="14.5" ry="6.2" transform="rotate(-26 18 18)" stroke="currentColor" stroke-width="1.6" />
-          <circle cx="18" cy="18" r="3" fill="currentColor" />
+    <div class="unlock-orbit-stage" aria-hidden="true">
+      <svg viewBox="0 0 560 560" width="560" height="560" fill="none">
+        <g class="unlock-stage-ring ring-1">
+          <circle cx="280" cy="280" r="245" stroke="currentColor" stroke-opacity="0.11" stroke-dasharray="3 6" />
+          <circle cx="525" cy="280" r="3.5" fill="#60a5fa" fill-opacity="0.8" />
+          <circle cx="35" cy="280" r="3" fill="#34d399" fill-opacity="0.7" />
+        </g>
+        <g class="unlock-stage-ring ring-2">
+          <ellipse cx="280" cy="280" rx="220" ry="92" transform="rotate(-24 280 280)" stroke="currentColor" stroke-opacity="0.14" />
+          <circle cx="476" cy="192" r="3.2" fill="#fb923c" fill-opacity="0.8" />
+        </g>
+        <g class="unlock-stage-ring ring-3">
+          <ellipse cx="280" cy="280" rx="195" ry="76" transform="rotate(32 280 280)" stroke="currentColor" stroke-opacity="0.11" stroke-dasharray="4 4" />
+          <circle cx="114" cy="176" r="3" fill="#a78bfa" fill-opacity="0.75" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="unlock-card border-beam" data-spotlight>
+      <div class="unlock-logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="38" height="38" fill="none">
+          <g class="unlock-gyro-outer">
+            <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.3" stroke-dasharray="2.5 3.5" />
+            <circle cx="43" cy="24" r="2.2" fill="#22c55e" />
+          </g>
+          <g class="unlock-gyro-inner">
+            <ellipse cx="24" cy="24" rx="19.5" ry="8" transform="rotate(-28 24 24)" stroke="currentColor" stroke-width="1.6" />
+          </g>
+          <ellipse class="orbit-ring-alt" cx="24" cy="24" rx="15" ry="6" transform="rotate(34 24 24)" stroke="#a1a1aa" stroke-opacity="0.7" stroke-width="1.2" />
+          <circle class="orbit-core" cx="24" cy="24" r="3.6" fill="currentColor" />
         </svg>
       </div>
-      <div class="card-kicker">247 VC TEAM WORKSPACE</div>
-      <h2>Unlock Orbit</h2>
-      <p class="muted">Enter your shared team passcode (<code>ORBIT_ACCESS_PASSWORD</code>) to access encrypted API vaults and scouting runs.</p>
+      <div class="unlock-status-pill"><span class="pulse-dot"></span><span>247 VC · PRIVATE TERMINAL</span></div>
+      <h2 class="shiny-text">Orbit</h2>
+      <p class="muted">Enter your team passcode to unlock multi-agent LP scouting across all 36 Indian jurisdictions, BYOK vaults, and Sheets delivery.</p>
+      <div class="unlock-preview-pills">
+        <span class="badge">36 States &amp; UTs</span>
+        <span class="badge">18 Agent Contracts</span>
+        <span class="badge">Fernet AES-128</span>
+      </div>
       <form id="unlock-form" class="unlock-form">
-        <input type="password" id="unlock-input" placeholder="Enter team passcode..." required />
-        <button type="submit" class="btn btn-primary">Unlock Workspace</button>
+        <input type="password" id="unlock-input" autocomplete="current-password" placeholder="Enter team passcode..." required />
+        <button type="submit" id="unlock-submit-btn" class="btn btn-primary" data-magnet>Unlock Workspace →</button>
       </form>
       <div id="unlock-error" class="status-msg err-msg"></div>
     </div>
@@ -507,11 +537,11 @@
   <!-- TOAST STACK -->
   <div id="toast-stack" class="toast-stack"></div>
 
-  <script src="/static/india_geo.js?v=11"></script>
-  <script src="/static/india_map.js?v=11"></script>
-  <script src="/static/hierarchy_picker.js?v=11"></script>
-  <script src="/static/motion.js?v=11"></script>
-  <script src="/static/scenes.js?v=11"></script>
-  <script src="/static/app.js?v=11"></script>
+  <script src="/static/india_geo.js?v=12"></script>
+  <script src="/static/india_map.js?v=12"></script>
+  <script src="/static/hierarchy_picker.js?v=12"></script>
+  <script src="/static/motion.js?v=12"></script>
+  <script src="/static/scenes.js?v=12"></script>
+  <script src="/static/app.js?v=12"></script>
 </body>
 </html>

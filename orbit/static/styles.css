@@ -148,26 +148,65 @@ html[data-theme="ivory"] .orb-teal { opacity: 0; }
 .stagger-4 { animation: fadeRise 0.45s 0.18s ease both; }
 
 /* UNLOCK OVERLAY */
+@keyframes unlockOrbitCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes unlockOrbitCCW {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes unlockShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
 .unlock-overlay {
   position: fixed; inset: 0; z-index: 90;
-  background: rgba(6, 7, 12, 0.82); backdrop-filter: blur(18px);
+  background: rgba(9, 9, 11, 0.72); backdrop-filter: blur(11px);
   display: grid; place-items: center; padding: 20px;
+  overflow: hidden;
+  transition: opacity 0.28s ease, transform 0.28s ease, backdrop-filter 0.28s ease;
 }
+html[data-theme="ivory"] .unlock-overlay { background: rgba(250, 250, 249, 0.78); }
+.unlock-overlay.is-unlocking { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.unlock-orbit-stage {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  pointer-events: none; color: var(--text);
+}
+.unlock-stage-ring { transform-origin: 280px 280px; }
+.unlock-stage-ring.ring-1 { animation: unlockOrbitCW 26s linear infinite; }
+.unlock-stage-ring.ring-2 { animation: unlockOrbitCCW 34s linear infinite; }
+.unlock-stage-ring.ring-3 { animation: unlockOrbitCW 44s linear infinite; }
 .unlock-card {
+  position: relative; z-index: 2;
   width: min(440px, 100%);
-  background: var(--panel-solid); border: 1px solid var(--gold-border);
-  border-radius: 20px; padding: 28px; text-align: center;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7);
-  animation: fadeRise 0.25s ease;
+  background: rgba(17, 17, 20, 0.94); border: 1px solid var(--border-strong);
+  border-radius: 20px; padding: 30px 28px 26px; text-align: center;
+  box-shadow: inset 0 1px 0 var(--specular), 0 32px 84px rgba(0, 0, 0, 0.65);
+  animation: fadeRise 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
+html[data-theme="ivory"] .unlock-card { background: rgba(255, 255, 255, 0.96); box-shadow: 0 28px 72px rgba(9, 9, 11, 0.14); }
+.unlock-card.is-shake { animation: unlockShake 0.36s ease; border-color: rgba(239, 68, 68, 0.65); }
 .unlock-logo {
-  width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 16px;
+  width: 62px; height: 62px; margin: 0 auto 14px; border-radius: 16px;
   display: grid; place-items: center;
-  background: var(--gold-dim); border: 1px solid var(--gold-border); color: var(--gold);
+  background: #16161a; border: 1px solid var(--border-strong); color: var(--text);
+  box-shadow: inset 0 1px 0 var(--specular), 0 10px 24px rgba(0, 0, 0, 0.35);
 }
-.unlock-card h2 { margin: 4px 0 8px; }
+html[data-theme="ivory"] .unlock-logo { background: #18181b; color: #fafafa; }
+.unlock-gyro-outer { transform-origin: 24px 24px; animation: unlockOrbitCW 14s linear infinite; }
+.unlock-gyro-inner { transform-origin: 24px 24px; animation: unlockOrbitCCW 9s linear infinite; }
+.unlock-status-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--mono); font-size: 0.67rem; letter-spacing: 0.12em;
+  color: var(--muted); padding: 4px 10px; border-radius: 999px;
+  background: var(--panel-alt); border: 1px solid var(--border); margin-bottom: 10px;
+}
+.unlock-card h2 { margin: 2px 0 8px; font-size: 1.55rem; letter-spacing: -0.025em; }
+.unlock-preview-pills { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
 .unlock-form { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-.err-msg { margin-top: 8px; color: var(--red); }
+.err-msg { margin-top: 8px; color: var(--red); font-size: 0.8rem; min-height: 18px; }
 
 .shell { position: relative; z-index: 1; display: flex; min-height: 100vh; }
 
