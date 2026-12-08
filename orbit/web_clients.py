@@ -124,7 +124,7 @@ class WebProviderRouter:
                         "https://api.firecrawl.dev/v1/search",
                         headers={"Authorization": f"Bearer {self.keys['FIRECRAWL_API_KEY']}", "Content-Type": "application/json"},
                         json={"query": query, "limit": limit},
-                        timeout=25,
+                        timeout=45,
                     )
                     if resp.status_code != 200:
                         errors.append(f"firecrawl:{resp.status_code}")
@@ -203,7 +203,7 @@ class WebProviderRouter:
                         "https://api.firecrawl.dev/v1/scrape",
                         headers={"Authorization": f"Bearer {self.keys['FIRECRAWL_API_KEY']}", "Content-Type": "application/json"},
                         json={"url": canon, "formats": ["markdown"], "onlyMainContent": True},
-                        timeout=30,
+                        timeout=45,
                     )
                     status_code = resp.status_code
                     if resp.status_code == 200:
