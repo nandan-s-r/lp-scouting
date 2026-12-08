@@ -123,6 +123,7 @@ def generate_json(
         return json.loads(_strip_json_fences(text))
 
     if prov == "groq":
+        headers = {"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"}
         payload = {
             "model": chosen_model,
             "messages": [
@@ -134,10 +135,23 @@ def generate_json(
         }
         resp = requests.post(
             "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"},
+            headers=headers,
             json=payload,
             timeout=timeout,
         )
+        if resp.status_code == 404 or "model_not_found" in resp.text:
+            models_resp = requests.get("https://api.groq.com/openai/v1/models", headers=headers, timeout=timeout)
+            if models_resp.status_code == 200:
+                avail = [m.get("id") for m in (models_resp.json().get("data") or []) if m.get("id")]
+                fallback_model = next((m for m in RECOMMENDED_MODELS["groq"] if m in avail), avail[0] if avail else None)
+                if fallback_model and fallback_model != chosen_model:
+                    payload["model"] = fallback_model
+                    resp = requests.post(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        headers=headers,
+                        json=payload,
+                        timeout=timeout,
+                    )
         if resp.status_code != 200:
             raise LLMError(redact_secrets(f"Groq error ({resp.status_code}): {resp.text[:240]}"))
         data = resp.json()
