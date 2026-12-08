@@ -17,6 +17,7 @@ from harness.registry import RegistryManager
 from harness.source_routing import SourceRegistry
 from harness.state import RunStateStore, read_json, utc_now
 from harness.validator import validate_run_records
+from integrations.contact_enrichment import ContactEnrichmentRouter, merge_enrichment_into_contact
 from integrations.sheets_adapter import GoogleAPISheetsClient
 from orbit.db import OrbitDB
 from orbit.llm_router import DEFAULT_MODELS, generate_json
@@ -103,6 +104,7 @@ def execute_orbit_run(
         source_registry=source_reg,
         budget_tracker=budget,
     )
+    enrichment_router = ContactEnrichmentRouter(keys)
 
     try:
         # Pass 0: Planning & Coverage
@@ -418,34 +420,54 @@ def execute_orbit_run(
                 prospect["review_status"] = "Needs Review"
 
                 con_data = enriched.get("contact") or {}
-                if con_data.get("contact_person") and con_data.get("exact_source"):
-                    cid = _short_id("cnt", f"{pid}:{con_data['contact_person']}")
-                    store.save_contact(
-                        {
-                            "contact_id": cid,
-                            "prospect_id": pid,
-                            "priority_rank": 1 if con_data.get("contact_type") == "direct" else 4,
-                            "contact_person": str(con_data.get("contact_person")),
-                            "designation": str(con_data.get("designation") or "Unverified"),
-                            "organization": prospect["business_or_group"],
-                            "relationship_to_principal": "Principal / corporate contact",
-                            "relationship_evidence": str(con_data.get("relationship_evidence") or "Public corporate listing"),
-                            "potential_role_in_investment_decision": "Potential access route; commitment authority unverified.",
-                            "email": con_data.get("email"),
-                            "phone": con_data.get("phone"),
-                            "linkedin": con_data.get("linkedin"),
-                            "business_address": con_data.get("business_address"),
-                            "contact_type": con_data.get("contact_type") or "unknown",
-                            "exact_source": str(con_data.get("exact_source")),
-                            "last_verified": datetime.now(timezone.utc).date().isoformat(),
-                            "uncertainty": "Publicly sourced via Orbit web research; confirm direct decision authority.",
-                        }
+                contact_name = str(con_data.get("contact_person") or prospect["person_or_family"] or "").strip()
+                li_url = con_data.get("linkedin") or prospect.get("professional_linkedin")
+                enrichment = (
+                    enrichment_router.enrich_person(
+                        full_name=contact_name,
+                        company_name=prospect["business_or_group"],
+                        linkedin_url=li_url,
+                        existing_email=con_data.get("email"),
+                        existing_phone=con_data.get("phone"),
                     )
-                    prospect["contact_ids"] = [cid]
-                    prospect["professional_linkedin"] = con_data.get("linkedin")
-                    prospect["professional_email"] = con_data.get("email")
-                    prospect["professional_phone"] = con_data.get("phone")
-                    prospect["contact_type_access_route"] = f"{con_data.get('contact_type', 'unknown')} ({con_data.get('designation', '')})"
+                    if contact_name and enrichment_router.available_providers()
+                    else {"emails": [], "phones": [], "linkedin_url": li_url, "sources": []}
+                )
+                has_enriched_channels = bool(enrichment.get("emails") or enrichment.get("phones") or enrichment.get("linkedin_url"))
+                if (con_data.get("contact_person") and con_data.get("exact_source")) or (contact_name and has_enriched_channels):
+                    cid = _short_id("cnt", f"{pid}:{contact_name}")
+                    contact_rec: dict[str, Any] = {
+                        "contact_id": cid,
+                        "prospect_id": pid,
+                        "priority_rank": 1 if (con_data.get("contact_type") == "direct" or has_enriched_channels) else 4,
+                        "contact_person": contact_name,
+                        "designation": str(con_data.get("designation") or prospect.get("role_or_ownership") or "Principal / Promoter"),
+                        "organization": prospect["business_or_group"],
+                        "relationship_to_principal": "Principal / corporate contact",
+                        "relationship_evidence": str(con_data.get("relationship_evidence") or "Verified via public/enrichment lookup"),
+                        "potential_role_in_investment_decision": "Potential access route; commitment authority unverified.",
+                        "email": con_data.get("email"),
+                        "phone": con_data.get("phone"),
+                        "linkedin": li_url,
+                        "business_address": con_data.get("business_address"),
+                        "contact_type": con_data.get("contact_type") or ("direct" if has_enriched_channels else "unknown"),
+                        "exact_source": str(
+                            con_data.get("exact_source")
+                            or ", ".join(enrichment.get("sources") or [])
+                            or "Enrichment API lookup"
+                        ),
+                        "last_verified": datetime.now(timezone.utc).date().isoformat(),
+                        "uncertainty": "Sourced via Orbit web & contact enrichment providers; confirm direct decision authority.",
+                    }
+                    merge_enrichment_into_contact(contact_rec, prospect, enrichment)
+                    store.save_contact(contact_rec)
+                    cids = list(prospect.get("contact_ids") or [])
+                    if cid not in cids:
+                        cids.append(cid)
+                    prospect["contact_ids"] = cids
+                    prospect["contact_type_access_route"] = (
+                        f"{contact_rec.get('contact_type', 'unknown')} ({contact_rec.get('designation', '')})"
+                    )
 
                 store.save_candidate(prospect)
                 store.complete_task(etask_id)
@@ -499,3 +521,97 @@ def execute_orbit_run(
             llm_model=model,
             error=str(exc),
         )
+
+
+def enrich_run_contacts(
+    workspace_root: Path,
+    db: OrbitDB,
+    run_id: str,
+) -> dict[str, Any]:
+    """Enrich existing run contacts (or principals) with emails & phone numbers via configured APIs."""
+    keys = db.get_effective_keys()
+    router = ContactEnrichmentRouter(keys)
+    providers = router.available_providers()
+    if not providers:
+        raise ValueError(
+            "Configure at least one contact enrichment key (Apollo, SignalHire, ContactOut, or Lusha) in API & Team Vault first."
+        )
+
+    store = RunStateStore(workspace_root, run_id)
+    candidates = {p["prospect_id"]: p for p in store.load_candidates()}
+    contacts = store.load_contacts()
+    if not contacts and not candidates:
+        return {"run_id": run_id, "providers": providers, "enriched_contacts": 0, "emails_found": 0, "phones_found": 0}
+
+    targets: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for c in contacts:
+        p = candidates.get(c.get("prospect_id"), {"prospect_id": c.get("prospect_id"), "business_or_group": c.get("organization", "")})
+        targets.append((c, p))
+
+    covered_pids = {c.get("prospect_id") for c in contacts}
+    for pid, p in candidates.items():
+        if pid in covered_pids:
+            continue
+        cid = _short_id("cnt", f"{pid}:{p['person_or_family']}")
+        stub = {
+            "contact_id": cid,
+            "prospect_id": pid,
+            "priority_rank": 1,
+            "contact_person": p["person_or_family"],
+            "designation": p.get("role_or_ownership") or "Principal / Promoter",
+            "organization": p.get("business_or_group") or "",
+            "relationship_to_principal": "Principal / corporate contact",
+            "relationship_evidence": "Promoter/principal discovery record",
+            "potential_role_in_investment_decision": "Potential access route; commitment authority unverified.",
+            "email": p.get("professional_email"),
+            "phone": p.get("professional_phone"),
+            "linkedin": p.get("professional_linkedin"),
+            "business_address": None,
+            "contact_type": "direct",
+            "exact_source": "Contact enrichment lookup",
+            "last_verified": datetime.now(timezone.utc).date().isoformat(),
+            "uncertainty": "Enriched via connected contact provider APIs; verify direct decision authority.",
+        }
+        targets.append((stub, p))
+
+    enriched_contacts = 0
+    total_emails = 0
+    total_phones = 0
+    for contact_rec, prospect_rec in targets:
+        enr = router.enrich_person(
+            full_name=str(contact_rec.get("contact_person") or prospect_rec.get("person_or_family") or ""),
+            company_name=str(prospect_rec.get("business_or_group") or contact_rec.get("organization") or ""),
+            linkedin_url=contact_rec.get("linkedin"),
+            existing_email=contact_rec.get("email"),
+            existing_phone=contact_rec.get("phone"),
+        )
+        merge_enrichment_into_contact(contact_rec, prospect_rec, enr)
+        if enr.get("emails") or enr.get("phones") or contact_rec.get("email") or contact_rec.get("phone"):
+            store.save_contact(contact_rec)
+            enriched_contacts += 1
+            total_emails += len(contact_rec.get("all_emails") or [])
+            total_phones += len(contact_rec.get("all_phones") or [])
+            if prospect_rec.get("prospect_id") in candidates:
+                cids = list(prospect_rec.get("contact_ids") or [])
+                if contact_rec["contact_id"] not in cids:
+                    cids.append(contact_rec["contact_id"])
+                prospect_rec["contact_ids"] = cids
+                store.save_candidate(prospect_rec)
+
+    prev = db.get_run(run_id) or {}
+    snap = sync_run_snapshot_to_db(
+        workspace_root,
+        db,
+        run_id,
+        status=str(prev.get("status") or "completed"),
+        llm_provider=prev.get("llm_provider"),
+        llm_model=prev.get("llm_model"),
+    )
+    return {
+        "run_id": run_id,
+        "providers": providers,
+        "enriched_contacts": enriched_contacts,
+        "emails_found": total_emails,
+        "phones_found": total_phones,
+        "run": snap,
+    }

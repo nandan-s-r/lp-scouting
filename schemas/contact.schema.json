@@ -45,6 +45,9 @@
       ]
     },
     "exact_source": { "type": "string", "minLength": 1 },
+    "all_emails": { "type": "array", "items": { "type": "string" } },
+    "all_phones": { "type": "array", "items": { "type": "string" } },
+    "enrichment_sources": { "type": "array", "items": { "type": "string" } },
     "last_verified": { "type": "string" },
     "uncertainty": { "type": "string" }
   }

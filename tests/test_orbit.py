@@ -297,3 +297,235 @@ def test_google_sheets_private_team_share_never_public(monkeypatch: pytest.Monke
         "teammate@247vc.in",
         "partner@247vc.in",
     }
+
+
+def test_contact_enrichment_keys_vault_verify_and_auto_scrape(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from integrations import contact_enrichment
+    from harness.orchestrator import init_scouting_run
+    from harness.state import RunStateStore
+    from harness.validator import validate_run_records
+    from orbit.runner import sync_run_snapshot_to_db
+
+    ws = _create_temp_workspace(tmp_path)
+    monkeypatch.delenv("ORBIT_ACCESS_PASSWORD", raising=False)
+    monkeypatch.setenv("ORBIT_SECRET_KEY", "unit-test-enrichment-secret")
+
+    app = create_orbit_app(ws, database_url=f"sqlite:///{(tmp_path / 'enrich.db').as_posix()}")
+    client = TestClient(app)
+
+    # Save all 4 enrichment keys in Orbit DB Vault (never echoed raw)
+    save_res = client.post(
+        "/api/keys",
+        json={
+            "keys": {
+                "APOLLO_API_KEY": "ap_FixtureApolloSecret999",
+                "SIGNALHIRE_API_KEY": "sh_FixtureSignalHireSecret999",
+                "CONTACTOUT_API_KEY": "co_FixtureContactOutSecret999",
+                "LUSHA_API_KEY": "lu_FixtureLushaSecret999",
+            }
+        },
+    )
+    assert save_res.status_code == 200
+    dumped = json.dumps(save_res.json())
+    for raw in (
+        "ap_FixtureApolloSecret999",
+        "sh_FixtureSignalHireSecret999",
+        "co_FixtureContactOutSecret999",
+        "lu_FixtureLushaSecret999",
+    ):
+        assert raw not in dumped
+    for kname in ("APOLLO_API_KEY", "SIGNALHIRE_API_KEY", "CONTACTOUT_API_KEY", "LUSHA_API_KEY"):
+        assert save_res.json()["keys"][kname]["configured"] is True
+
+    # Mock HTTP transport for Apollo, SignalHire, ContactOut, and Lusha
+    class FakeResp:
+        def __init__(self, status_code: int, payload: dict | list) -> None:
+            self.status_code = status_code
+            self._payload = payload
+            self.content = b"{}"
+            self.text = json.dumps(payload)
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, headers=None, params=None, timeout=10):
+        if "apollo.io" in url:
+            assert headers.get("X-Api-Key") == "ap_FixtureApolloSecret999"
+            return FakeResp(200, {"is_logged_in": True})
+        if "signalhire.com" in url:
+            assert headers.get("apikey") == "sh_FixtureSignalHireSecret999"
+            return FakeResp(200, {"credits": 120})
+        if "contactout.com" in url:
+            assert headers.get("token") == "co_FixtureContactOutSecret999"
+            return FakeResp(
+                200,
+                {
+                    "profile": {
+                        "emails": ["rajesh.personal@fixture.in"],
+                        "phones": ["+91-9820000001"],
+                    }
+                },
+            )
+        raise AssertionError(f"Unexpected GET {url}")
+
+    def fake_post(url, headers=None, json=None, timeout=10):
+        if "apollo.io/api/v1/people/match" in url:
+            assert headers.get("X-Api-Key") == "ap_FixtureApolloSecret999"
+            return FakeResp(
+                200,
+                {
+                    "person": {
+                        "email": "rajesh@navkar-fixture.in",
+                        "personal_emails": ["rajesh.apollo@fixture.in"],
+                        "phone_numbers": [{"raw_number": "+91-9820000002"}],
+                        "linkedin_url": "https://www.linkedin.com/in/rajesh-mehta-fixture",
+                    }
+                },
+            )
+        if "signalhire.com/api/v1/candidate/search" in url:
+            assert headers.get("apikey") == "sh_FixtureSignalHireSecret999"
+            return FakeResp(
+                200,
+                [
+                    {
+                        "contacts": [
+                            {"type": "email", "value": "rajesh.sh@fixture.in"},
+                            {"type": "phone", "value": "+91-9820000003"},
+                        ]
+                    }
+                ],
+            )
+        if "lusha.com/v3/contacts/search-and-enrich" in url:
+            assert headers.get("api_key") == "lu_FixtureLushaSecret999"
+            if not (json or {}).get("contacts"):
+                return FakeResp(200, {"contacts": []})
+            return FakeResp(
+                200,
+                {
+                    "contacts": [
+                        {
+                            "emails": [{"email": "rajesh.lusha@fixture.in"}],
+                            "phones": [{"internationalNumber": "+91-9820000004"}],
+                        }
+                    ]
+                },
+            )
+        if "contactout.com/v1/people/enrich" in url:
+            assert headers.get("token") == "co_FixtureContactOutSecret999"
+            return FakeResp(
+                200,
+                {
+                    "profile": {
+                        "emails": ["rajesh.personal@fixture.in"],
+                        "phones": ["+91-9820000001"],
+                    }
+                },
+            )
+        raise AssertionError(f"Unexpected POST {url}")
+
+    monkeypatch.setattr(contact_enrichment.requests, "get", fake_get)
+    monkeypatch.setattr(contact_enrichment.requests, "post", fake_post)
+
+    for prov in ("apollo", "signalhire", "contactout", "lusha"):
+        test_res = client.post("/api/keys/test", json={"provider": prov})
+        assert test_res.status_code == 200
+        assert test_res.json()["ok"] is True
+
+    # Initialize a synthetic run & prospect, then invoke POST /api/runs/{run_id}/enrich-contacts
+    assignment = init_scouting_run(
+        ws,
+        sector="Specialty Chemicals [FIXTURE]",
+        prompt="Test fixture contact enrichment",
+        max_searches=5,
+        max_pages=10,
+        max_credits=40,
+    )
+    run_id = assignment["run_id"]
+    store = RunStateStore(ws, run_id)
+    store.save_candidate(
+        {
+            "prospect_id": "pros_fixture_enr",
+            "policy_version": "2.0.0",
+            "entity_ids": {"person_id": "ent_ind_enr", "operating_company_id": "ent_op_enr"},
+            "person_or_family": "Rajesh Mehta [FIXTURE]",
+            "business_or_group": "Navkar Chemicals Pvt Ltd [FIXTURE]",
+            "potential_investing_entity": "Navkar Chemicals Pvt Ltd [FIXTURE]",
+            "potential_investing_entity_type": "operating_company",
+            "prospect_type": "Business Owner / Promoter",
+            "role_or_ownership": "Managing Director",
+            "wealth_creation_sector": "Specialty Chemicals",
+            "business_geography": "Vapi, Gujarat, India",
+            "residence_base": "Mumbai",
+            "discovery_route": "Regional association",
+            "regional_connection": "Vapi, Gujarat",
+            "visibility_assessment": "Regional / trade-circle visibility",
+            "visibility_assessment_basis": "Trade directory",
+            "capital_qualification": {
+                "qualification_basis": "company_net_assets",
+                "qualifying_person_family_or_company": "Navkar Chemicals Pvt Ltd [FIXTURE]",
+                "financial_metric": "Net Assets",
+                "accounting_basis": "standalone",
+                "amount": 185.0,
+                "currency": "INR",
+                "effective_date": "2025-03-31",
+                "ownership_or_control_evidence": "Promoter holds 74%",
+                "source_ids": ["industrial_ecosystems"],
+                "reported_or_estimated": "reported",
+                "qualification_status": "needs_review",
+                "limitations": "Fixture test",
+            },
+            "ownership_evidence": "74% promoter shareholding",
+            "company_financials": {"summary": "Standalone net assets INR 185 Cr"},
+            "personal_family_wealth_evidence": "Not verified",
+            "estimated_stake_value_summary": None,
+            "liquidity_evidence": "Not verified",
+            "investment_activity": "No confirmed LP commitment",
+            "potential_relevance_to_247_vc": "Industrial manufacturing overlap",
+            "priority_assessment": {
+                "priority": "P1",
+                "rationale": "Fixture test",
+                "lp_type_distinction": "Possible first-time LP",
+            },
+            "evidence_confidence": "High",
+            "contact_ids": [],
+            "professional_linkedin": None,
+            "professional_email": None,
+            "professional_phone": None,
+            "contact_type_access_route": "Pending",
+            "source_urls": ["https://example.com/navkar"],
+            "claim_ids": [],
+            "open_questions": [],
+            "prior_run_flags": [],
+            "cross_sector_flags": [],
+            "review_status": "Needs Review",
+            "analyst_relationship_status": None,
+            "analyst_notes": None,
+            "last_verified": "2026-12-08",
+            "run_id": run_id,
+        }
+    )
+    sync_run_snapshot_to_db(ws, app.state.db, run_id, status="completed")
+
+    enr_res = client.post(f"/api/runs/{run_id}/enrich-contacts")
+    assert enr_res.status_code == 200
+    body = enr_res.json()
+    assert set(body["providers"]) == {"apollo", "signalhire", "contactout", "lusha"}
+    assert body["enriched_contacts"] == 1
+    assert body["emails_found"] >= 4
+    assert body["phones_found"] >= 4
+
+    contact = store.load_contacts()[0]
+    assert "rajesh@navkar-fixture.in" in contact["all_emails"]
+    assert "rajesh.sh@fixture.in" in contact["all_emails"]
+    assert "rajesh.personal@fixture.in" in contact["all_emails"]
+    assert "rajesh.lusha@fixture.in" in contact["all_emails"]
+    assert "+91-9820000002" in contact["all_phones"]
+    assert "+91-9820000003" in contact["all_phones"]
+    assert "+91-9820000001" in contact["all_phones"]
+    assert "+91-9820000004" in contact["all_phones"]
+
+    # Ensure schemas/contact.schema.json validation passes cleanly with enriched fields
+    val = validate_run_records(ws, store)
+    assert [i for i in val.issues if i.severity == "error"] == []

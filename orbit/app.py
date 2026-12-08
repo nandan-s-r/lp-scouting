@@ -23,11 +23,12 @@ from harness.orchestrator import (
 from harness.publisher import publish_run_to_sheets
 from harness.source_routing import SourceRegistry
 from harness.state import RunStateStore
+from integrations.contact_enrichment import ENRICHMENT_ENV_MAP, verify_enrichment_key
 from integrations.sheets_adapter import GoogleAPISheetsClient
 from integrations.web_providers import verify_provider_api_key
 from orbit.db import MANAGED_KEYS, OrbitDB
 from orbit.llm_router import DEFAULT_MODELS, SUPPORTED_MODELS, test_llm_key
-from orbit.runner import execute_orbit_run, sync_run_snapshot_to_db
+from orbit.runner import enrich_run_contacts, execute_orbit_run, sync_run_snapshot_to_db
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
@@ -180,6 +181,11 @@ def create_orbit_app(
                         os.environ[env_map[prov]] = prev
             return verify_provider_api_key(workspace_root, prov)
 
+        if prov in ENRICHMENT_ENV_MAP:
+            env_name = ENRICHMENT_ENV_MAP[prov]
+            key = payload.api_key or effective.get(env_name, "")
+            return verify_enrichment_key(prov, key)
+
         if prov == "google_sheets":
             raw = payload.api_key or effective.get("GOOGLE_SERVICE_ACCOUNT_JSON", "")
             if not raw:
@@ -312,6 +318,17 @@ def create_orbit_app(
             pub = publish_run_to_sheets(workspace_root, run_id, client)
             sync_run_snapshot_to_db(workspace_root, db, run_id, status="published")
             return pub
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/runs/{run_id}/enrich-contacts", dependencies=[Depends(_check_access)])
+    def enrich_contacts_endpoint(run_id: str) -> dict[str, Any]:
+        try:
+            return enrich_run_contacts(workspace_root, db, run_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3" />
-  <link rel="stylesheet" href="/static/motion.css?v=4" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
+  <link rel="stylesheet" href="/static/motion.css?v=5" />
 </head>
 <body>
   <canvas id="orbit-starfield" class="starfield-canvas" aria-hidden="true"></canvas>
@@ -387,6 +387,7 @@
               <div class="actions">
                 <span id="insp-live-pill" class="live-pill" hidden><span class="pulse-dot"></span>Live Sync</span>
                 <button id="refresh-run-btn" class="btn btn-ghost btn-sm">Refresh</button>
+                <button id="enrich-contacts-btn" class="btn btn-ghost btn-sm" data-tooltip="Scrape verified emails & phone numbers via Apollo, SignalHire, ContactOut, or Lusha">Enrich Contacts (Email &amp; Phone)</button>
                 <button id="publish-run-btn" class="btn btn-primary btn-sm">Publish / Verify Google Sheet</button>
               </div>
             </div>
@@ -490,8 +491,8 @@
   <!-- TOAST STACK -->
   <div id="toast-stack" class="toast-stack"></div>
 
-  <script src="/static/motion.js?v=4"></script>
-  <script src="/static/scenes.js?v=4"></script>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/motion.js?v=5"></script>
+  <script src="/static/scenes.js?v=5"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

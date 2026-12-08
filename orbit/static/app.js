@@ -50,7 +50,18 @@ const KEY_GROUPS = [
     ],
   },
   {
-    kicker: "STAGE 03 · PRIVATE SHEETS",
+    kicker: "STAGE 03 · CONTACT ENRICHMENT",
+    title: "Contact Scraping & Enrichment (Apollo · SignalHire · ContactOut · Lusha)",
+    subtitle: "Automatically scrapes verified emails and direct phone numbers for discovered promoters and decision makers.",
+    items: [
+      { id: "APOLLO_API_KEY", label: "Apollo.io API Key", testId: "apollo", placeholder: "ap_...", kind: "password", note: "Auto-scrapes verified work/personal emails & direct numbers via /people/match" },
+      { id: "SIGNALHIRE_API_KEY", label: "SignalHire API Key", testId: "signalhire", placeholder: "sh_...", kind: "password", note: "Auto-scrapes candidate emails & mobile numbers via SignalHire REST API" },
+      { id: "CONTACTOUT_API_KEY", label: "ContactOut API Key", testId: "contactout", placeholder: "co_...", kind: "password", note: "Auto-scrapes LinkedIn emails & phone numbers via ContactOut API" },
+      { id: "LUSHA_API_KEY", label: "Lusha API Key", testId: "lusha", placeholder: "lu_...", kind: "password", note: "Auto-scrapes B2B emails & direct dials via Lusha v3 enrich" },
+    ],
+  },
+  {
+    kicker: "STAGE 04 · PRIVATE SHEETS",
     title: "Google Sheets Cloud Delivery (5-Tab Output + Private Team Share)",
     subtitle: "Service Account JSON creates one new 5-tab sheet per run; Private Team Share Emails grant Writer access ONLY to your team (never public).",
     items: [
@@ -223,6 +234,7 @@ function renderSidebarReadiness() {
   const keys = state.overview?.keys || {};
   const llmOk = Boolean(keys.GEMINI_API_KEY?.configured || keys.GROQ_API_KEY?.configured);
   const webOk = Boolean(keys.FIRECRAWL_API_KEY?.configured || keys.TAVILY_API_KEY?.configured || keys.SPIDER_API_KEY?.configured || keys.HYPERBROWSER_API_KEY?.configured);
+  const enrichOk = Boolean(keys.APOLLO_API_KEY?.configured || keys.SIGNALHIRE_API_KEY?.configured || keys.CONTACTOUT_API_KEY?.configured || keys.LUSHA_API_KEY?.configured);
   const sheetsOk = Boolean(keys.GOOGLE_SERVICE_ACCOUNT_JSON?.configured);
 
   const configuredCount = Object.entries(keys).filter(([k, v]) => !k.startsWith("DEFAULT_") && v?.configured).length;
@@ -233,6 +245,7 @@ function renderSidebarReadiness() {
   document.getElementById("readiness-list").innerHTML = [
     ["LLM (Gemini / Groq)", llmOk],
     ["Web Discovery APIs", webOk],
+    ["Contact Enrichers", enrichOk],
     ["Google Sheets SA", sheetsOk],
   ]
     .map(
@@ -574,6 +587,19 @@ async function refreshInspector() {
   renderInspectorBody();
 }
 
+function renderContactChannels(c) {
+  const emails = [...new Set([...(Array.isArray(c.all_emails) ? c.all_emails : []), ...(c.email ? [c.email] : [])].filter(Boolean))];
+  const phones = [...new Set([...(Array.isArray(c.all_phones) ? c.all_phones : []), ...(c.phone ? [c.phone] : [])].filter(Boolean))];
+  const sources = Array.isArray(c.enrichment_sources) ? c.enrichment_sources.filter(Boolean) : [];
+  const pills = [
+    ...emails.map((em) => `<button class="copy-pill" onclick="copyText('${esc(em)}', 'Email')">${esc(em)}</button>`),
+    ...phones.map((ph) => `<button class="copy-pill" onclick="copyText('${esc(ph)}', 'Phone')">${esc(ph)}</button>`),
+    ...(c.linkedin ? [`<button class="copy-pill" onclick="copyText('${esc(c.linkedin)}', 'LinkedIn')">LinkedIn</button>`] : []),
+  ].join("");
+  const badges = sources.map((src) => `<span class="badge info">${esc(src)}</span>`).join(" ");
+  return `${pills}${badges ? `<div style="margin-top:4px;">${badges}</div>` : ""}`;
+}
+
 function renderInspectorBody() {
   const run = state.selectedRun;
   if (!run) {
@@ -613,11 +639,7 @@ function renderInspectorBody() {
       <tr>
         <td><strong>${esc(c.contact_person)}</strong><div class="run-meta-line">${esc(c.designation)}</div></td>
         <td><span class="badge ok">${esc(c.contact_type)}</span></td>
-        <td>
-          ${c.email ? `<button class="copy-pill" onclick="copyText('${esc(c.email)}', 'Email')">${esc(c.email)}</button>` : ""}
-          ${c.phone ? `<button class="copy-pill" onclick="copyText('${esc(c.phone)}', 'Phone')">${esc(c.phone)}</button>` : ""}
-          ${c.linkedin ? `<button class="copy-pill" onclick="copyText('${esc(c.linkedin)}', 'LinkedIn')">LinkedIn</button>` : ""}
-        </td>
+        <td>${renderContactChannels(c)}</td>
         <td>${esc(c.relationship_evidence)}</td>
         <td>${esc(c.exact_source)}</td>
       </tr>
@@ -703,9 +725,7 @@ window.openProspectDrawer = (prospectId) => {
           <div style="margin-bottom:10px;">
             <strong>${esc(c.contact_person)}</strong> (${esc(c.designation)}) <span class="badge ok">${esc(c.contact_type)}</span>
             <div style="margin:5px 0;">
-              ${c.email ? `<button class="copy-pill" onclick="copyText('${esc(c.email)}', 'Email')">${esc(c.email)}</button>` : ""}
-              ${c.phone ? `<button class="copy-pill" onclick="copyText('${esc(c.phone)}', 'Phone')">${esc(c.phone)}</button>` : ""}
-              ${c.linkedin ? `<button class="copy-pill" onclick="copyText('${esc(c.linkedin)}', 'LinkedIn')">LinkedIn</button>` : ""}
+              ${renderContactChannels(c)}
             </div>
             <div class="muted">${esc(c.relationship_evidence)}</div>
           </div>`
@@ -883,6 +903,33 @@ async function init() {
     state.passcode = document.getElementById("passcode-input").value;
     localStorage.setItem("orbit_passcode", state.passcode);
     boot().then(() => toast("Workspace unlocked.")).catch((e) => toast(e.message, "err"));
+  });
+
+  document.getElementById("enrich-contacts-btn").addEventListener("click", async (e) => {
+    if (!state.selectedRunId) {
+      toast("Select a run first.", "err");
+      return;
+    }
+    const btn = e.currentTarget;
+    const prevLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Scraping...";
+    try {
+      const res = await api(`/api/runs/${state.selectedRunId}/enrich-contacts`, { method: "POST" });
+      const numOf = (val) => (Array.isArray(val) ? val.length : Number(val || 0));
+      const contactsCount = numOf(res.contacts_enriched ?? res.enriched_contacts ?? res.enriched_count ?? res.enriched ?? res.contacts);
+      const emailsCount = numOf(res.emails_found ?? res.emails_added ?? res.emails_count ?? res.emails);
+      const phonesCount = numOf(res.phones_found ?? res.phones_added ?? res.phones_count ?? res.phones);
+      toast(`Enriched ${contactsCount} contacts / ${emailsCount} emails / ${phonesCount} phones`);
+      state.activeSubtab = "contacts";
+      document.querySelectorAll(".subtab").forEach((x) => x.classList.toggle("active", x.dataset.sub === "contacts"));
+      await refreshInspector();
+    } catch (err) {
+      toast(err.message, "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevLabel;
+    }
   });
 
   document.getElementById("publish-run-btn").addEventListener("click", async () => {
