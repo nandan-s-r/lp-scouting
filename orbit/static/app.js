@@ -11,7 +11,7 @@ const state = {
   activeSubtab: "prospects",
   passcode: localStorage.getItem("orbit_passcode") || "",
   theme: localStorage.getItem("orbit_theme") || "obsidian",
-  introDismissed: sessionStorage.getItem("orbit_intro_dismissed") === "1",
+  introDismissed: false,
   pollTimer: null,
   selectedRegions: [
     { region: "West India", state: "Maharashtra", clusters: ["Mumbai", "Pune", "Chakan"] },
@@ -967,7 +967,6 @@ async function init() {
     const landing = document.getElementById("entry-landing");
     if (!landing || landing.hidden) return;
     state.introDismissed = true;
-    sessionStorage.setItem("orbit_intro_dismissed", "1");
     landing.classList.add("is-exiting");
     setTimeout(() => {
       landing.hidden = true;
