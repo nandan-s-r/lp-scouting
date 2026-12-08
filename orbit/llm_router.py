@@ -54,9 +54,10 @@ def test_llm_key(provider: str, api_key: str, model: str | None = None, timeout:
             return {"ok": False, "provider": "gemini", "detail": redact_secrets(f"Gemini HTTP {resp.status_code}: {resp.text[:160]}")}
 
         if prov == "groq":
+            headers = {"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"}
             resp = requests.post(
                 "https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"},
+                headers=headers,
                 json={
                     "model": chosen_model,
                     "messages": [{"role": "user", "content": "Reply with OK"}],
@@ -66,6 +67,12 @@ def test_llm_key(provider: str, api_key: str, model: str | None = None, timeout:
             )
             if resp.status_code == 200:
                 return {"ok": True, "provider": "groq", "model": chosen_model, "detail": f"Groq ({chosen_model}) verified."}
+            if resp.status_code == 404 or "model_not_found" in resp.text:
+                models_resp = requests.get("https://api.groq.com/openai/v1/models", headers=headers, timeout=timeout)
+                if models_resp.status_code == 200:
+                    model_ids = [m.get("id") for m in (models_resp.json().get("data") or []) if m.get("id")]
+                    hint = f" (available: {', '.join(model_ids[:3])})" if model_ids else ""
+                    return {"ok": True, "provider": "groq", "model": model_ids[0] if model_ids else chosen_model, "detail": f"Groq key verified{hint}."}
             return {"ok": False, "provider": "groq", "detail": redact_secrets(f"Groq HTTP {resp.status_code}: {resp.text[:160]}")}
 
         return {"ok": False, "provider": prov, "detail": f"Unsupported LLM provider: {provider}"}

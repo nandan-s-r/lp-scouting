@@ -456,9 +456,20 @@ window.toggleRegion = (idx) => {
   renderScenesUI();
 };
 
-function renderVault() {
+function renderVault(preserveDrafts = true) {
+  const wrap = document.getElementById("keys-sections");
+  const draftValues = {};
+  const draftMsgs = {};
+  if (preserveDrafts && wrap) {
+    wrap.querySelectorAll("[id^='inp-']").forEach((el) => {
+      if (el.value) draftValues[el.id] = el.value;
+    });
+    wrap.querySelectorAll("[id^='msg-']").forEach((el) => {
+      if (el.textContent) draftMsgs[el.id] = el.textContent;
+    });
+  }
   const keys = state.overview?.keys || {};
-  document.getElementById("keys-sections").innerHTML = KEY_GROUPS.map(
+  wrap.innerHTML = KEY_GROUPS.map(
     (grp) => `
     <div class="card card-elevated">
       <div class="card-kicker">${esc(grp.kicker)}</div>
@@ -509,6 +520,16 @@ function renderVault() {
     </div>
   `
   ).join("");
+  if (preserveDrafts) {
+    Object.entries(draftValues).forEach(([id, v]) => {
+      const el = document.getElementById(id);
+      if (el && !el.value) el.value = v;
+    });
+    Object.entries(draftMsgs).forEach(([id, text]) => {
+      const el = document.getElementById(id);
+      if (el && !el.textContent) el.textContent = text;
+    });
+  }
 }
 
 window.toggleReveal = (keyId, btn) => {
@@ -544,13 +565,17 @@ window.handleJsonDrop = (event, keyId) => {
 };
 
 window.saveOneKey = async (keyId) => {
-  const val = document.getElementById(`inp-${keyId}`).value.trim();
+  const inp = document.getElementById(`inp-${keyId}`);
+  const val = inp?.value.trim() || "";
   if (!val) { toast("Enter a value before saving.", "err"); return; }
   try {
     const res = await api("/api/keys", { method: "POST", body: JSON.stringify({ keys: { [keyId]: val } }) });
     state.overview = { ...(state.overview || {}), keys: res.keys };
+    if (inp) inp.value = "";
     renderSidebarReadiness();
     renderVault();
+    const msgEl = document.getElementById(`msg-${keyId}`);
+    if (msgEl) msgEl.textContent = "Saved.";
     toast(`Saved ${keyId} securely.`);
   } catch (e) {
     toast(e.message, "err");
@@ -571,10 +596,22 @@ window.clearOneKey = async (keyId) => {
 
 window.testOneKey = async (keyId, provider) => {
   const msg = document.getElementById(`msg-${keyId}`);
-  const val = document.getElementById(`inp-${keyId}`)?.value.trim() || null;
+  const inp = document.getElementById(`inp-${keyId}`);
+  const val = inp?.value.trim() || null;
   msg.textContent = "Verifying...";
   try {
     const res = await api("/api/keys/test", { method: "POST", body: JSON.stringify({ provider, api_key: val }) });
+    if (res.ok && val) {
+      const saved = await api("/api/keys", { method: "POST", body: JSON.stringify({ keys: { [keyId]: val } }) });
+      state.overview = { ...(state.overview || {}), keys: saved.keys };
+      if (inp) inp.value = "";
+      renderSidebarReadiness();
+      renderVault();
+      const updatedMsg = document.getElementById(`msg-${keyId}`);
+      if (updatedMsg) updatedMsg.textContent = `${res.detail} Saved.`;
+      toast(`${res.detail} Saved securely.`, "ok");
+      return;
+    }
     msg.textContent = res.detail;
     toast(res.detail, res.ok ? "ok" : "err");
   } catch (e) {
