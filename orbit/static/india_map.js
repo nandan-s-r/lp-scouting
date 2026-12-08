@@ -20,6 +20,7 @@
   }
 
   const LABEL_POS = {
+    "Jaipur-Bhiwadi": "left",
     "Rajkot": "left",
     "Ahmedabad-Sanand": "top",
     "Mumbai": "left",
@@ -58,13 +59,20 @@
       .map-pill:hover { border-color: rgba(255,255,255,0.3); color: #fff; }
       .map-pill.active { background: rgba(228,184,99,0.18); border-color: rgba(228,184,99,0.55); color: #f8fafc; }
       .map-pill-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-      .india-canvas-wrap { position: relative; width: 100%; max-width: 560px; margin: 6px auto 10px; aspect-ratio: 700 / 762; user-select: none; }
+      .india-canvas-wrap { position: relative; width: 100%; max-width: 560px; margin: 6px auto 10px; aspect-ratio: 708 / 770; user-select: none; }
       .india-svg-geo { width: 100%; height: 100%; display: block; }
-      .india-land {
-        fill: url(#indiaLandGrad); stroke: rgba(186, 204, 224, 0.36); stroke-width: 1.25;
-        filter: drop-shadow(0 12px 26px rgba(0,0,0,0.62));
+      .india-states-group { filter: drop-shadow(0 12px 26px rgba(0,0,0,0.68)); }
+      .india-state {
+        fill: url(#indiaLandGrad); stroke: rgba(186, 204, 224, 0.28); stroke-width: 0.72;
+        cursor: pointer; transition: fill 0.18s ease, stroke 0.18s ease, opacity 0.18s ease;
       }
-      .india-neighbor { fill: #12171e; stroke: rgba(148, 163, 184, 0.14); stroke-width: 0.8; }
+      .india-state:hover { fill: #2f3a47; stroke: rgba(228, 184, 99, 0.65); stroke-width: 1.1; }
+      .india-state.dimmed { opacity: 0.35; }
+      .india-state.armed[data-region="north"] { fill: rgba(59, 130, 246, 0.22); stroke: rgba(96, 165, 250, 0.55); }
+      .india-state.armed[data-region="west"] { fill: rgba(249, 115, 22, 0.20); stroke: rgba(251, 146, 60, 0.55); }
+      .india-state.armed[data-region="south"] { fill: rgba(16, 185, 129, 0.20); stroke: rgba(52, 211, 153, 0.55); }
+      .india-state.armed[data-region="east"] { fill: rgba(168, 85, 247, 0.20); stroke: rgba(192, 132, 252, 0.55); }
+      .india-neighbor { fill: #12171e; stroke: rgba(148, 163, 184, 0.14); stroke-width: 0.8; pointer-events: none; }
       .india-sea-label {
         font-family: var(--serif), Georgia, serif; font-style: italic; font-size: 15px;
         fill: rgba(148, 178, 208, 0.36); letter-spacing: 0.06em; pointer-events: none;
@@ -155,11 +163,14 @@
     if (!containerEl || !geo) return;
     mountMapStyles();
 
+    const states = geo.states || [];
     const cities = geo.cities || [];
     const w = geo.width || 680;
-    const h = geo.height || 729;
+    const h = geo.height || 734.2;
     const activeFilter = containerEl.dataset.mapFilter || "all";
     const armedCities = cities.filter((c) => isCitySelected(c, selectedRegions));
+    const selectedStateSet = new Set((selectedRegions || []).map((s) => String(s.state || "").toLowerCase()));
+    const armedStatesCount = states.filter((st) => selectedStateSet.has(st.name.toLowerCase())).length;
 
     const arcSource = armedCities.length >= 2
       ? armedCities
@@ -178,13 +189,22 @@
       .map((n) => `<path class="india-neighbor" d="${esc(n.d)}" />`)
       .join("");
 
+    const statesSvg = states
+      .map((st, sIdx) => {
+        const armed = selectedStateSet.has(st.name.toLowerCase());
+        const dimmed = activeFilter !== "all" && st.region !== activeFilter;
+        const regLabel = `${st.region.charAt(0).toUpperCase() + st.region.slice(1)} India`;
+        return `<path class="india-state${armed ? " armed" : ""}${dimmed ? " dimmed" : ""}" role="button" tabindex="0" aria-label="${esc(st.name)} (${esc(regLabel)})" aria-pressed="${armed ? "true" : "false"}" data-state-idx="${sIdx}" data-region="${esc(st.region)}" data-tooltip="${esc(st.name)} (${esc(regLabel)}) — Click to arm/disarm state" d="${esc(st.d)}" />`;
+      })
+      .join("");
+
     const pinsHtml = cities
       .map((city, idx) => {
         const meta = REGION_META[city.region] || REGION_META.west;
         const armed = isCitySelected(city, selectedRegions);
         const dimmed = activeFilter !== "all" && city.region !== activeFilter;
-        const leftPct = (((city.x + 10) / 700) * 100).toFixed(2);
-        const topPct = (((city.y + 18) / 762) * 100).toFixed(2);
+        const leftPct = (((city.x + 14) / 708) * 100).toFixed(2);
+        const topPct = (((city.y + 16) / 770) * 100).toFixed(2);
         const pos = LABEL_POS[city.label] || "bottom";
         const tip = `${city.label} (${city.state}) — ${city.spec}`;
         const shortName = city.label.split("-")[0];
@@ -225,10 +245,10 @@
               <button type="button" class="map-pill ${activeFilter === "north" ? "active" : ""}" data-map-filter="north"><span class="map-pill-dot" style="background:#4f8ff7"></span>North</button>
               <button type="button" class="map-pill ${activeFilter === "east" ? "active" : ""}" data-map-filter="east"><span class="map-pill-dot" style="background:#a855f7"></span>East</button>
             </div>
-            <span class="badge gold">${armedCities.length} hubs armed</span>
+            <span class="badge gold">${armedStatesCount} / ${states.length} states · ${armedCities.length} hubs armed</span>
           </div>
           <div class="india-canvas-wrap">
-            <svg class="india-svg-geo" viewBox="-10 -18 700 762" preserveAspectRatio="xMidYMid meet">
+            <svg class="india-svg-geo" viewBox="-14 -16 708 770" preserveAspectRatio="xMidYMid meet">
               <defs>
                 <linearGradient id="indiaLandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stop-color="#2c3540" />
@@ -237,10 +257,10 @@
                 </linearGradient>
               </defs>
               ${neighborSvg}
-              <path class="india-land" d="${esc(geo.india_path)}" />
-              <text class="india-sea-label" x="48" y="515">Arabian Sea</text>
-              <text class="india-sea-label" x="460" y="525">Bay of Bengal</text>
-              <text class="india-geo-label" x="390" y="158">NEPAL</text>
+              <g class="india-states-group">${statesSvg}</g>
+              <text class="india-sea-label" x="42" y="520">Arabian Sea</text>
+              <text class="india-sea-label" x="462" y="530">Bay of Bengal</text>
+              <text class="india-geo-label" x="385" y="160">NEPAL</text>
               ${arcsHtml}
             </svg>
             <div class="india-pin-layer">${pinsHtml}</div>
@@ -268,6 +288,27 @@
       btn.addEventListener("click", () => {
         containerEl.dataset.mapFilter = btn.dataset.mapFilter;
         renderIndiaMap(containerEl, selectedRegions, opts);
+      });
+    });
+
+    containerEl.querySelectorAll(".india-state").forEach((poly) => {
+      const activateState = () => {
+        const st = states[Number(poly.dataset.stateIdx)];
+        if (st && typeof opts.onToggleCity === "function") {
+          opts.onToggleCity({
+            region: st.region.charAt(0).toUpperCase() + st.region.slice(1) + " India",
+            state: st.name,
+            clusters: [],
+            spec: "Full state & industrial clusters",
+          });
+        }
+      };
+      poly.addEventListener("click", activateState);
+      poly.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          activateState();
+        }
       });
     });
 

@@ -331,6 +331,12 @@ function renderScenesUI() {
         const idx = state.selectedRegions.findIndex(
           (s) => s.state.toLowerCase() === stLower || stLower.includes(s.state.toLowerCase())
         );
+        let clusters = Array.isArray(citySpec.clusters) && citySpec.clusters.length ? citySpec.clusters : [];
+        if (!clusters.length) {
+          const jur = state.overview?.geography_tree?.regions?.[regName]?.jurisdictions || {};
+          const match = Object.values(jur).find((j) => String(j.name || "").toLowerCase() === stLower);
+          clusters = match?.cities?.length ? [...match.cities] : [citySpec.state];
+        }
         let added = false;
         if (idx >= 0) {
           state.selectedRegions.splice(idx, 1);
@@ -338,13 +344,13 @@ function renderScenesUI() {
           state.selectedRegions.push({
             region: regName,
             state: citySpec.state,
-            clusters: citySpec.clusters,
+            clusters,
           });
           added = true;
         }
         renderRegionChips();
         renderScenesUI();
-        toast(`${added ? "Armed" : "Disarmed"} map beacon: ${citySpec.clusters.join(", ")} (${citySpec.state})`);
+        toast(`${added ? "Armed" : "Disarmed"} ${citySpec.state} (${clusters.slice(0, 3).join(", ")}${clusters.length > 3 ? "…" : ""})`);
       },
       onStageRegion: (regionKey, citiesInRegion) => {
         let addedCount = 0;
