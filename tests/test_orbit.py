@@ -52,9 +52,16 @@ def test_orbit_encrypted_keys_passcode_and_gemini_groq_api(
     # /healthz stays open for Render health probes
     assert client.get("/healthz").json()["status"] == "ok"
 
-    # Protected endpoints enforce ORBIT_ACCESS_PASSWORD when set
+    # Protected endpoints enforce ORBIT_ACCESS_PASSWORD when set, while /api/auth/status tells UI to prompt
+    auth_unauth = client.get("/api/auth/status")
+    assert auth_unauth.status_code == 200
+    assert auth_unauth.json() == {"auth_required": True, "unlocked": False}
     assert client.get("/api/overview").status_code == 401
     headers = {"X-Orbit-Passcode": "team-secret-247"}
+    assert client.get("/api/auth/status", headers=headers).json() == {
+        "auth_required": True,
+        "unlocked": True,
+    }
     ov = client.get("/api/overview", headers=headers)
     assert ov.status_code == 200
     assert ov.json()["platform"] == "Orbit"
@@ -88,6 +95,9 @@ def test_orbit_encrypted_keys_passcode_and_gemini_groq_api(
     assert "Orbit" in home.text
     assert "app.js" in home.text
     assert client.get("/static/styles.css").status_code == 200
+    assert client.get("/static/motion.css").status_code == 200
+    assert client.get("/static/motion.js").status_code == 200
+    assert client.get("/static/scenes.js").status_code == 200
     assert client.get("/static/app.js").status_code == 200
 
     # Invalid Google Service Account JSON is rejected cleanly

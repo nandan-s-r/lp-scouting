@@ -26,7 +26,7 @@ from harness.state import RunStateStore
 from integrations.sheets_adapter import GoogleAPISheetsClient
 from integrations.web_providers import verify_provider_api_key
 from orbit.db import MANAGED_KEYS, OrbitDB
-from orbit.llm_router import SUPPORTED_MODELS, test_llm_key
+from orbit.llm_router import DEFAULT_MODELS, SUPPORTED_MODELS, test_llm_key
 from orbit.runner import execute_orbit_run, sync_run_snapshot_to_db
 
 
@@ -97,6 +97,14 @@ def create_orbit_app(
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok", "service": "orbit"}
+
+    @app.get("/api/auth/status")
+    def auth_status(x_orbit_passcode: str | None = Header(default=None)) -> dict[str, Any]:
+        required = os.environ.get("ORBIT_ACCESS_PASSWORD", "").strip()
+        return {
+            "auth_required": bool(required),
+            "unlocked": (not required) or (x_orbit_passcode == required),
+        }
 
     @app.get("/api/overview", dependencies=[Depends(_check_access)])
     def overview() -> dict[str, Any]:

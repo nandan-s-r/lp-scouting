@@ -1,3 +1,8 @@
+const FALLBACK_MODELS = {
+  gemini: ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
+  groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "qwen-qwq-32b", "mixtral-8x7b-32768"],
+};
+
 const state = {
   overview: null,
   runs: [],
@@ -27,7 +32,7 @@ const KEY_GROUPS = [
   {
     kicker: "STAGE 01 · REASONING",
     title: "Reasoning LLM Engines (Choose Gemini or Groq)",
-    subtitle: "Your team can connect either Google Gemini or Groq (or both) and choose models per run.",
+    subtitle: "Connect Google Gemini or Groq (or both) and choose models per mission.",
     items: [
       { id: "GEMINI_API_KEY", label: "Google Gemini API Key", testId: "gemini", placeholder: "AIza...", kind: "password", note: "Supports gemini-2.5-flash & gemini-2.5-pro" },
       { id: "GROQ_API_KEY", label: "Groq API Key", testId: "groq", placeholder: "gsk_...", kind: "password", note: "Supports llama-3.3-70b-versatile & qwen-qwq-32b" },
@@ -36,7 +41,7 @@ const KEY_GROUPS = [
   {
     kicker: "STAGE 02 · PUBLIC WEB",
     title: "Public Web Discovery & Crawl Providers",
-    subtitle: "Requests coalesce in-flight, share run caches across parallel agents, and enforce credit ceilings.",
+    subtitle: "In-flight requests coalesce across parallel agents and respect monthly credit ceilings.",
     items: [
       { id: "FIRECRAWL_API_KEY", label: "Firecrawl API Key", testId: "firecrawl", placeholder: "fc_...", kind: "password", note: "Monthly ceiling: 1,100 credits" },
       { id: "TAVILY_API_KEY", label: "Tavily API Key", testId: "tavily", placeholder: "tvly-...", kind: "password", note: "Targeted web search & extraction" },
@@ -56,10 +61,11 @@ const KEY_GROUPS = [
 ];
 
 const TAB_TITLES = {
-  launchpad: ["Launchpad & Runs", "Orchestrate multi-agent India LP scouting across Gemini, Groq, and public-web providers."],
+  overview: ["Command Center", "Real-time orbital view of India LP scouting clusters, provider budgets, and multi-agent pipelines."],
+  launchpad: ["Launchpad & Runs", "Compose parallel India LP missions across Gemini, Groq, and regional manufacturing clusters."],
   inspector: ["Run Inspector", "Audit 5-pass execution, >₹150 Cr qualification, separate Contacts, and Google Sheets read-back."],
-  connections: ["Connections & Vault", "Fernet-encrypted BYOK credential vault with masked reads and private Drive ACLs."],
-  sources: ["Sources & Rules", "Open-web routing table with automatic fallback when login, payment, or CAPTCHA occurs."],
+  connections: ["API & Team Vault", "Fernet-encrypted BYOK credential vault with masked reads and private Drive ACLs."],
+  sources: ["Policy & Sources", "Interactive ₹150 Cr qualification rule checker and open-web fallback routing table."],
 };
 
 function esc(val) {
@@ -81,7 +87,7 @@ window.copyText = async (value, label = "Copied") => {
     await navigator.clipboard.writeText(value);
     toast(`${label}: ${value}`);
   } catch {
-    toast("Clipboard access unavailable in this context.", "err");
+    toast("Clipboard access unavailable in this browser context.", "err");
   }
 };
 
@@ -91,22 +97,94 @@ function applyTheme(theme) {
   localStorage.setItem("orbit_theme", theme);
 }
 
+/* AMBIENT CONSTELLATION CANVAS */
+function initStarfield() {
+  const canvas = document.getElementById("orbit-starfield");
+  if (!canvas || !canvas.getContext) return;
+  const ctx = canvas.getContext("2d");
+  const nodes = Array.from({ length: 34 }, (_, i) => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    vx: (Math.random() - 0.5) * 0.25,
+    vy: (Math.random() - 0.5) * 0.25,
+    r: 1.1 + (i % 3) * 0.55,
+    gold: i % 3 === 0,
+  }));
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      a.x += a.vx;
+      a.y += a.vy;
+      if (a.x < 0 || a.x > canvas.width) a.vx *= -1;
+      if (a.y < 0 || a.y > canvas.height) a.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fillStyle = a.gold ? "rgba(228,184,99,0.55)" : "rgba(56,189,248,0.35)";
+      ctx.fill();
+
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 24000) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(228,184,99,${(1 - d2 / 24000) * 0.14})`;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 async function api(path, options = {}) {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
   if (state.passcode) headers["X-Orbit-Passcode"] = state.passcode;
   const res = await fetch(path, { ...options, headers });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    document.getElementById("passcode-box").hidden = false;
+    document.getElementById("unlock-overlay").hidden = false;
+    throw new Error(data.detail || "Team passcode required to unlock Orbit.");
+  }
   if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
   return data;
 }
 
-function switchTab(name) {
+window.switchTab = (name) => {
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
   const [title, sub] = TAB_TITLES[name] || ["Orbit", ""];
   document.getElementById("page-title").textContent = title;
   document.getElementById("page-subtitle").textContent = sub;
-}
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.OrbitMotion?.updateSlidingIndicator?.("#nav-tabs", ".nav-btn.active");
+};
+
+window.quickScoutCorridor = (region, stateName, cluster) => {
+  if (!state.selectedRegions.some((r) => r.state === stateName)) {
+    state.selectedRegions.push({ region, state: stateName, clusters: [cluster] });
+  }
+  renderRegionChips();
+  window.switchTab("launchpad");
+  document.getElementById("run-sector")?.focus();
+  toast(`Focused corridor: ${stateName} (${cluster})`);
+};
 
 function syncLlmProviderUi(provider) {
   const sel = document.getElementById("run-llm-provider");
@@ -120,15 +198,32 @@ function syncLlmProviderUi(provider) {
 function populateModels() {
   const prov = document.getElementById("run-llm-provider").value;
   const sel = document.getElementById("run-llm-model");
-  const models = (state.overview?.supported_models || {})[prov] || [];
+  const models = (state.overview?.supported_models || FALLBACK_MODELS)[prov] || [];
   sel.innerHTML = models.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+}
+
+function ringSvg(pct, color = "var(--gold)") {
+  const r = 18;
+  const c = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(100, pct));
+  const offset = c - (clamped / 100) * c;
+  return `
+    <div class="kpi-ring">
+      <svg width="46" height="46" viewBox="0 0 46 46">
+        <circle cx="23" cy="23" r="${r}" stroke="rgba(255,255,255,0.08)" stroke-width="4" fill="none" />
+        <circle cx="23" cy="23" r="${r}" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round"
+          stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
+      </svg>
+      <span class="kpi-ring-pct">${clamped}%</span>
+    </div>
+  `;
 }
 
 function renderSidebarReadiness() {
   const keys = state.overview?.keys || {};
-  const llmOk = keys.GEMINI_API_KEY?.configured || keys.GROQ_API_KEY?.configured;
-  const webOk = keys.FIRECRAWL_API_KEY?.configured || keys.TAVILY_API_KEY?.configured || keys.SPIDER_API_KEY?.configured || keys.HYPERBROWSER_API_KEY?.configured;
-  const sheetsOk = keys.GOOGLE_SERVICE_ACCOUNT_JSON?.configured;
+  const llmOk = Boolean(keys.GEMINI_API_KEY?.configured || keys.GROQ_API_KEY?.configured);
+  const webOk = Boolean(keys.FIRECRAWL_API_KEY?.configured || keys.TAVILY_API_KEY?.configured || keys.SPIDER_API_KEY?.configured || keys.HYPERBROWSER_API_KEY?.configured);
+  const sheetsOk = Boolean(keys.GOOGLE_SERVICE_ACCOUNT_JSON?.configured);
 
   const configuredCount = Object.entries(keys).filter(([k, v]) => !k.startsWith("DEFAULT_") && v?.configured).length;
   document.getElementById("nav-key-count").textContent = String(configuredCount);
@@ -156,26 +251,83 @@ function renderKpis() {
   const totalProspects = state.runs.reduce((acc, r) => acc + (r.candidates || []).length, 0);
 
   document.getElementById("kpi-grid").innerHTML = `
-    <div class="kpi-card">
-      <div class="kpi-label"><span>Firecrawl Allowance</span><span class="kpi-pill">${fcPct}%</span></div>
-      <div class="kpi-val">${fc.remaining_allowance_estimate} / ${fc.monthly_ceiling_credits}</div>
-      <div class="progress-track"><div class="progress-fill" style="width:${fcPct}%"></div></div>
+    <div class="kpi-card" data-spotlight data-tilt>
+      <div class="kpi-info">
+        <div class="kpi-label">Firecrawl Allowance</div>
+        <div class="kpi-val"><span data-count-up="${fc.remaining_allowance_estimate}">${fc.remaining_allowance_estimate}</span> / ${fc.monthly_ceiling_credits}</div>
+        <div class="muted">Shared run cache enabled</div>
+      </div>
+      ${ringSvg(fcPct, "var(--gold)")}
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label"><span>Hyperbrowser Allowance</span><span class="kpi-pill">${hbPct}%</span></div>
-      <div class="kpi-val">${hb.remaining_allowance_estimate} / ${hb.monthly_ceiling_credits}</div>
-      <div class="progress-track"><div class="progress-fill" style="width:${hbPct}%"></div></div>
+    <div class="kpi-card" data-spotlight data-tilt>
+      <div class="kpi-info">
+        <div class="kpi-label">Hyperbrowser Allowance</div>
+        <div class="kpi-val"><span data-count-up="${hb.remaining_allowance_estimate}">${hb.remaining_allowance_estimate}</span> / ${hb.monthly_ceiling_credits}</div>
+        <div class="muted">Monthly scraping quota</div>
+      </div>
+      ${ringSvg(hbPct, "var(--cyan)")}
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label"><span>Scouting Missions</span><span class="kpi-pill">v2.0.0</span></div>
-      <div class="kpi-val">${state.runs.length}</div>
-      <div class="muted">1 new 5-tab Sheet per run</div>
+    <div class="kpi-card" data-spotlight data-tilt>
+      <div class="kpi-info">
+        <div class="kpi-label">Scouting Missions</div>
+        <div class="kpi-val"><span data-count-up="${state.runs.length}">${state.runs.length}</span></div>
+        <div class="muted">1 new 5-tab Sheet per run</div>
+      </div>
+      ${ringSvg(Math.min(100, Math.max(12, state.runs.length * 20)), "var(--green)")}
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label"><span>Prospects Qualified</span><span class="kpi-pill">&gt;₹150 Cr</span></div>
-      <div class="kpi-val">${totalProspects}</div>
-      <div class="muted">Verified India LP candidates</div>
+    <div class="kpi-card" data-spotlight data-tilt>
+      <div class="kpi-info">
+        <div class="kpi-label">Prospects Qualified</div>
+        <div class="kpi-val"><span data-count-up="${totalProspects}">${totalProspects}</span></div>
+        <div class="muted">&gt;₹150 Cr verified threshold</div>
+      </div>
+      ${ringSvg(Math.min(100, Math.max(15, totalProspects * 10)), "var(--gold)")}
     </div>
+  `;
+  window.OrbitMotion?.rebindDynamic?.(document.getElementById("kpi-grid"));
+}
+
+function renderScenesUI() {
+  const tickerEl = document.getElementById("telemetry-ticker");
+  const matrixEl = document.getElementById("overview-corridor-matrix");
+  const fcRem = state.overview?.credit_ledger?.providers?.firecrawl?.remaining_allowance_estimate ?? 1100;
+  const totalProspects = state.runs.reduce((acc, r) => acc + (r.candidates || []).length, 0);
+
+  if (tickerEl && window.OrbitScenes?.renderTelemetryTicker) {
+    window.OrbitScenes.renderTelemetryTicker(tickerEl, {
+      activeRuns: state.runs.length,
+      verifiedProspects: totalProspects,
+      creditsRemaining: fcRem,
+    });
+  }
+  if (matrixEl && window.OrbitScenes?.renderCorridorMatrix) {
+    window.OrbitScenes.renderCorridorMatrix(matrixEl, state.selectedRegions, (corridor, selected) => {
+      const idx = state.selectedRegions.findIndex((s) => s.state === corridor.state && s.region === corridor.region);
+      if (selected && idx < 0) {
+        state.selectedRegions.push({ region: corridor.region, state: corridor.state, clusters: corridor.clusters });
+      } else if (!selected && idx >= 0) {
+        state.selectedRegions.splice(idx, 1);
+      }
+      renderRegionChips();
+      renderScenesUI();
+      toast(`${selected ? "Staged" : "Removed"} corridor: ${corridor.state} (${corridor.clusters.join(", ")})`);
+    });
+    window.OrbitMotion?.rebindDynamic?.(matrixEl);
+  }
+}
+
+function renderBudgetMeter() {
+  const box = document.getElementById("budget-meter-box");
+  if (!box) return;
+  const maxC = Number(document.getElementById("run-max-credits")?.value || 120);
+  const fcRem = state.overview?.credit_ledger?.providers?.firecrawl?.remaining_allowance_estimate ?? 1100;
+  const pct = Math.min(100, Math.round((maxC / Math.max(1, fcRem)) * 100));
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Run Credit Allocation vs. Remaining Monthly Firecrawl Pool (${fcRem} cr)</span>
+      <strong style="font-family:var(--mono);color:var(--gold);">${maxC} cr (${pct}%)</strong>
+    </div>
+    <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
   `;
 }
 
@@ -234,13 +386,13 @@ function renderVault() {
             } else {
               inputHtml = `
                 <div class="secret-input-row">
-                  <input type="password" id="inp-${item.id}" placeholder="${esc(item.placeholder)}" />
+                  <input type="password" id="inp-${item.id}" autocomplete="new-password" placeholder="${esc(item.placeholder)}" />
                   <button type="button" class="btn btn-ghost btn-sm" onclick="toggleReveal('${item.id}', this)">Show</button>
                 </div>
               `;
             }
             return `
-              <div class="key-card">
+              <form class="key-card" data-spotlight onsubmit="return false;">
                 <div class="key-head">
                   <strong>${esc(item.label)}</strong>
                   <span class="badge ${info.configured ? "ok" : "warn"}">${info.configured ? esc(info.masked) : "Not set"}</span>
@@ -248,12 +400,12 @@ function renderVault() {
                 <div class="key-sub">${esc(item.note)}</div>
                 ${inputHtml}
                 <div class="actions">
-                  <button class="btn btn-ghost btn-sm" onclick="saveOneKey('${item.id}')">Save</button>
-                  ${item.testId ? `<button class="btn btn-ghost btn-sm" onclick="testOneKey('${item.id}', '${item.testId}')">Test Key</button>` : ""}
-                  <button class="btn btn-danger btn-sm" onclick="clearOneKey('${item.id}')">Clear</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="saveOneKey('${item.id}')">Save</button>
+                  ${item.testId ? `<button type="button" class="btn btn-ghost btn-sm" onclick="testOneKey('${item.id}', '${item.testId}')">Test Key</button>` : ""}
+                  <button type="button" class="btn btn-danger btn-sm" onclick="clearOneKey('${item.id}')">Clear</button>
                   <span id="msg-${item.id}" class="status-msg"></span>
                 </div>
-              </div>
+              </form>
             `;
           })
           .join("")}
@@ -300,7 +452,7 @@ window.saveOneKey = async (keyId) => {
   if (!val) { toast("Enter a value before saving.", "err"); return; }
   try {
     const res = await api("/api/keys", { method: "POST", body: JSON.stringify({ keys: { [keyId]: val } }) });
-    state.overview.keys = res.keys;
+    state.overview = { ...(state.overview || {}), keys: res.keys };
     renderSidebarReadiness();
     renderVault();
     toast(`Saved ${keyId} securely.`);
@@ -312,7 +464,7 @@ window.saveOneKey = async (keyId) => {
 window.clearOneKey = async (keyId) => {
   try {
     const res = await api(`/api/keys/${keyId}`, { method: "DELETE" });
-    state.overview.keys = res.keys;
+    state.overview = { ...(state.overview || {}), keys: res.keys };
     renderSidebarReadiness();
     renderVault();
     toast(`Cleared ${keyId}.`);
@@ -324,7 +476,7 @@ window.clearOneKey = async (keyId) => {
 window.testOneKey = async (keyId, provider) => {
   const msg = document.getElementById(`msg-${keyId}`);
   const val = document.getElementById(`inp-${keyId}`)?.value.trim() || null;
-  msg.textContent = "Testing...";
+  msg.textContent = "Verifying...";
   try {
     const res = await api("/api/keys/test", { method: "POST", body: JSON.stringify({ provider, api_key: val }) });
     msg.textContent = res.detail;
@@ -336,24 +488,27 @@ window.testOneKey = async (keyId, provider) => {
 };
 
 function renderRunsList() {
-  const el = document.getElementById("runs-list");
-  if (!state.runs.length) {
-    el.innerHTML = `<p class="muted">No scouting missions yet. Pick a preset or compose a sector run on the left.</p>`;
-    return;
-  }
-  el.innerHTML = state.runs
-    .map(
-      (r) => `
-      <div class="run-item" onclick="openRun('${esc(r.run_id)}')">
-        <div>
-          <strong>${esc(r.sector)}</strong>
-          <div class="run-meta-line">${esc(r.run_id)} · ${esc(r.llm_provider || "-")}/${esc(r.llm_model || "-")} · ${(r.candidates || []).length} prospects</div>
+  const renderHtml = (runs) =>
+    runs
+      .map(
+        (r) => `
+        <div class="run-item" onclick="openRun('${esc(r.run_id)}')">
+          <div>
+            <strong>${esc(r.sector)}</strong>
+            <div class="run-meta-line">${esc(r.run_id)} · ${esc(r.llm_provider || "-")}/${esc(r.llm_model || "-")} · ${(r.candidates || []).length} prospects</div>
+          </div>
+          <span class="badge ${r.status === "completed" ? "ok" : r.status === "failed" ? "warn" : "info"}">${esc(r.status)}</span>
         </div>
-        <span class="badge ${r.status === "completed" ? "ok" : r.status === "failed" ? "warn" : "info"}">${esc(r.status)}</span>
-      </div>
-    `
-    )
-    .join("");
+      `
+      )
+      .join("");
+
+  const empty = `<p class="muted">No scouting missions yet. Launch a sector mission in Launchpad to begin.</p>`;
+  const el = document.getElementById("runs-list");
+  if (el) el.innerHTML = state.runs.length ? renderHtml(state.runs) : empty;
+
+  const preview = document.getElementById("overview-runs-preview");
+  if (preview) preview.innerHTML = state.runs.length ? renderHtml(state.runs.slice(0, 4)) : empty;
 }
 
 function stopRunPolling() {
@@ -361,12 +516,13 @@ function stopRunPolling() {
     clearInterval(state.pollTimer);
     state.pollTimer = null;
   }
-  document.getElementById("insp-live-pill").hidden = true;
+  const pill = document.getElementById("insp-live-pill");
+  if (pill) pill.hidden = true;
 }
 
 window.openRun = async (runId) => {
   state.selectedRunId = runId;
-  switchTab("inspector");
+  window.switchTab("inspector");
   await refreshInspector();
 };
 
@@ -421,7 +577,7 @@ async function refreshInspector() {
 function renderInspectorBody() {
   const run = state.selectedRun;
   if (!run) {
-    document.getElementById("insp-body").innerHTML = `<p class="muted">Select a run from Launchpad to view records.</p>`;
+    document.getElementById("insp-body").innerHTML = `<p class="muted">Select a run from Command Center or Launchpad to view records.</p>`;
     return;
   }
   const el = document.getElementById("insp-body");
@@ -570,16 +726,61 @@ function closeDrawer() {
   document.getElementById("prospect-drawer").hidden = true;
 }
 
+function evaluateRuleSimulator() {
+  const metric = document.getElementById("sim-metric")?.value || "net_worth";
+  const amt = Number(document.getElementById("sim-amount")?.value || 0);
+  const res = document.getElementById("sim-result");
+  if (!res) return;
+
+  if (metric === "revenue" || metric === "valuation") {
+    res.innerHTML = `<span class="badge warn">REJECTED PROXY</span> <div class="mt-sm">Policy v2.0.0 strictly forbids substituting ${metric} (${amt} Cr) for Net Worth or Controlled Company Net Assets.</div>`;
+    return;
+  }
+  if (amt > 150) {
+    res.innerHTML = `<span class="badge ok">QUALIFIED LP (&gt;₹150 Cr)</span> <div class="mt-sm">₹${amt} Cr ${metric.replace(/_/g, " ")} clears the 247 VC minimum capital threshold.</div>`;
+  } else {
+    res.innerHTML = `<span class="badge warn">NEEDS REVIEW (≤₹150 Cr)</span> <div class="mt-sm">₹${amt} Cr does not exceed ₹150 Cr; route to Needs Review unless verified family net worth clears threshold.</div>`;
+  }
+}
+
 async function boot() {
+  // Always render baseline UI first so nothing looks blank
+  populateModels();
+  renderSidebarReadiness();
+  renderKpis();
+  renderScenesUI();
+  renderBudgetMeter();
+  renderRegionChips();
+  renderRunsList();
+  renderVault();
+  evaluateRuleSimulator();
+  window.OrbitMotion?.rebindDynamic?.();
+
+  const authInfo = await fetch("/api/auth/status", {
+    headers: state.passcode ? { "X-Orbit-Passcode": state.passcode } : {},
+  })
+    .then((r) => r.json())
+    .catch(() => ({ auth_required: false, unlocked: true }));
+
+  document.getElementById("passcode-box").hidden = !authInfo.auth_required;
+  if (authInfo.auth_required && !authInfo.unlocked) {
+    document.getElementById("unlock-overlay").hidden = false;
+    return;
+  }
+  document.getElementById("unlock-overlay").hidden = true;
+
   state.overview = await api("/api/overview");
   const runsRes = await api("/api/runs");
   state.runs = runsRes.runs || [];
   populateModels();
   renderSidebarReadiness();
   renderKpis();
+  renderScenesUI();
+  renderBudgetMeter();
   renderRegionChips();
   renderRunsList();
   renderVault();
+  window.OrbitMotion?.rebindDynamic?.();
 
   const src = await api("/api/sources");
   const rows = Object.values(src.sources || {})
@@ -594,24 +795,47 @@ async function boot() {
 
 async function init() {
   applyTheme(state.theme);
+  initStarfield();
+  window.OrbitScenes?.mountTooltipSystem?.();
+  window.OrbitMotion?.initAll?.();
 
   document.getElementById("theme-toggle-btn").addEventListener("click", () => {
     applyTheme(state.theme === "obsidian" ? "ivory" : "obsidian");
   });
 
-  document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-  document.getElementById("quick-keys-btn").addEventListener("click", () => switchTab("connections"));
+  document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => window.switchTab(b.dataset.tab)));
+  document.getElementById("quick-keys-btn").addEventListener("click", () => window.switchTab("connections"));
+  document.getElementById("top-new-run-btn").addEventListener("click", () => window.switchTab("launchpad"));
+  document.getElementById("hero-launch-btn").addEventListener("click", () => window.switchTab("launchpad"));
+  document.getElementById("hero-vault-btn").addEventListener("click", () => window.switchTab("connections"));
   document.getElementById("drawer-close").addEventListener("click", closeDrawer);
   document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
 
+  document.getElementById("unlock-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    state.passcode = document.getElementById("unlock-input").value;
+    localStorage.setItem("orbit_passcode", state.passcode);
+    try {
+      await boot();
+      if (document.getElementById("unlock-overlay").hidden) {
+        toast("Orbit workspace unlocked.");
+      } else {
+        document.getElementById("unlock-error").textContent = "Invalid passcode.";
+      }
+    } catch (err) {
+      document.getElementById("unlock-error").textContent = err.message;
+    }
+  });
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeDrawer();
-    if (e.key === "/" && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
-      const search = document.getElementById("insp-search");
-      if (search && document.getElementById("tab-inspector").classList.contains("active")) {
-        e.preventDefault();
-        search.focus();
-      }
+    const inField = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+    if (inField) return;
+    const map = { "1": "overview", "2": "launchpad", "3": "inspector", "4": "connections", "5": "sources" };
+    if (map[e.key]) window.switchTab(map[e.key]);
+    if (e.key === "/" && document.getElementById("tab-inspector").classList.contains("active")) {
+      e.preventDefault();
+      document.getElementById("insp-search")?.focus();
     }
   });
 
@@ -635,6 +859,9 @@ async function init() {
     })
   );
   document.getElementById("run-llm-provider").addEventListener("change", (e) => syncLlmProviderUi(e.target.value));
+  document.getElementById("run-max-credits").addEventListener("input", renderBudgetMeter);
+  document.getElementById("sim-metric").addEventListener("change", evaluateRuleSimulator);
+  document.getElementById("sim-amount").addEventListener("input", evaluateRuleSimulator);
   document.getElementById("insp-search").addEventListener("input", renderInspectorBody);
   document.getElementById("insp-filter").addEventListener("change", renderInspectorBody);
   document.getElementById("refresh-run-btn").addEventListener("click", refreshInspector);
@@ -692,7 +919,7 @@ async function init() {
       statusEl.textContent = "";
       toast(`Launched ${run.run_id}`);
       await boot();
-      await openRun(run.run_id);
+      await window.openRun(run.run_id);
     } catch (err) {
       statusEl.textContent = err.message;
       toast(err.message, "err");

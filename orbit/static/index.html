@@ -4,29 +4,52 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Orbit · 247 VC LP Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%230b0d14'/%3E%3Cellipse cx='18' cy='18' rx='13' ry='5.5' transform='rotate(-26 18 18)' fill='none' stroke='%23e4b863' stroke-width='2'/%3E%3Ccircle cx='18' cy='18' r='3' fill='%23e4b863'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
+  <link rel="stylesheet" href="/static/motion.css?v=4" />
 </head>
 <body>
+  <canvas id="orbit-starfield" class="starfield-canvas" aria-hidden="true"></canvas>
   <div class="ambient-bg" aria-hidden="true">
     <div class="ambient-orb orb-gold"></div>
     <div class="ambient-orb orb-teal"></div>
     <div class="ambient-grid"></div>
   </div>
 
+  <!-- PASSCODE UNLOCK OVERLAY (Shown cleanly if ORBIT_ACCESS_PASSWORD is set) -->
+  <div id="unlock-overlay" class="unlock-overlay" hidden>
+    <div class="unlock-card">
+      <div class="unlock-logo">
+        <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+          <ellipse class="orbit-ring" cx="18" cy="18" rx="14.5" ry="6.2" transform="rotate(-26 18 18)" stroke="currentColor" stroke-width="1.6" />
+          <circle cx="18" cy="18" r="3" fill="currentColor" />
+        </svg>
+      </div>
+      <div class="card-kicker">247 VC TEAM WORKSPACE</div>
+      <h2>Unlock Orbit Intelligence</h2>
+      <p class="muted">Enter your shared team passcode (<code>ORBIT_ACCESS_PASSWORD</code>) to access encrypted API vaults and scouting runs.</p>
+      <form id="unlock-form" class="unlock-form">
+        <input type="password" id="unlock-input" placeholder="Enter team passcode..." required />
+        <button type="submit" class="btn btn-primary">Unlock Workspace</button>
+      </form>
+      <div id="unlock-error" class="status-msg err-msg"></div>
+    </div>
+  </div>
+
   <div class="shell">
     <!-- SIDEBAR -->
     <aside class="sidebar">
-      <div class="brand">
+      <div class="brand" onclick="switchTab('overview')" role="button" tabindex="0">
         <div class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
             <circle cx="18" cy="18" r="13" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
             <ellipse class="orbit-ring" cx="18" cy="18" rx="14.5" ry="6.2" transform="rotate(-26 18 18)" stroke="currentColor" stroke-width="1.5" />
-            <ellipse class="orbit-ring-alt" cx="18" cy="18" rx="11" ry="4.5" transform="rotate(34 18 18)" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.1" />
+            <ellipse class="orbit-ring-alt" cx="18" cy="18" rx="11" ry="4.5" transform="rotate(34 18 18)" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.1" />
             <circle cx="18" cy="18" r="3" fill="currentColor" />
-            <circle cx="29.5" cy="12" r="1.8" fill="#34d399" />
+            <circle cx="29.5" cy="12" r="1.9" fill="#34d399" />
           </svg>
         </div>
         <div>
@@ -36,9 +59,15 @@
       </div>
 
       <nav class="side-nav" id="nav-tabs" aria-label="Workspace navigation">
-        <button class="nav-btn active" data-tab="launchpad">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <button class="nav-btn active" data-tab="overview">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>
+          <span>Command Center</span>
+          <span class="nav-kbd">1</span>
+        </button>
+        <button class="nav-btn" data-tab="launchpad">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           <span>Launchpad &amp; Runs</span>
+          <span class="nav-kbd">2</span>
         </button>
         <button class="nav-btn" data-tab="inspector">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
@@ -47,12 +76,13 @@
         </button>
         <button class="nav-btn" data-tab="connections">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 7h3a4 4 0 0 1 0 8h-3m-6 0H6a4 4 0 0 1 0-8h3"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-          <span>Connections &amp; Vault</span>
+          <span>API &amp; Team Vault</span>
           <span class="nav-count" id="nav-key-count">0</span>
         </button>
         <button class="nav-btn" data-tab="sources">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
-          <span>Sources &amp; Rules</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span>Policy &amp; Sources</span>
+          <span class="nav-kbd">5</span>
         </button>
       </nav>
 
@@ -72,7 +102,7 @@
           <div><span>Qualification</span><strong>&gt;₹150 Cr</strong></div>
           <div><span>Priority</span><strong>Regional</strong></div>
         </div>
-        <div class="mandate-note">Qualifies via individual/family net worth OR controlled company net assets &gt;₹150 Cr.</div>
+        <div class="mandate-note">Net worth OR controlled company net assets &gt;₹150 Cr. Revenue &amp; valuation excluded.</div>
       </div>
     </aside>
 
@@ -80,15 +110,16 @@
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-title-group">
-          <div class="topbar-kicker">247 VC · PRIVATE CAPITAL DESK</div>
-          <h1 id="page-title">Launchpad &amp; Runs</h1>
-          <p id="page-subtitle" class="subtitle">Orchestrate parallel India LP scouting across Gemini, Groq, and public-web providers.</p>
+          <div class="topbar-kicker">247 VC · PRIVATE CAPITAL INTELLIGENCE</div>
+          <h1 id="page-title">Command Center</h1>
+          <p id="page-subtitle" class="subtitle">Real-time orbital view of India LP scouting clusters, provider budgets, and multi-agent pipelines.</p>
         </div>
         <div class="topbar-right">
           <div class="passcode-box" id="passcode-box" hidden>
             <input type="password" id="passcode-input" placeholder="Team passcode" />
             <button class="btn btn-sm btn-primary" id="save-passcode-btn">Unlock</button>
           </div>
+          <button class="btn btn-ghost btn-sm" id="top-new-run-btn" data-magnet>+ New Mission</button>
           <button class="btn btn-icon" id="theme-toggle-btn" title="Toggle Obsidian / Ivory theme" aria-label="Toggle theme">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
           </button>
@@ -100,43 +131,148 @@
       </header>
 
       <main class="content">
-        <!-- TAB 1: LAUNCHPAD -->
-        <section id="tab-launchpad" class="tab-panel active">
-          <!-- HERO TELEMETRY STRIP -->
-          <div class="hero-banner">
+        <!-- VIEW 1: COMMAND CENTER (OVERVIEW) -->
+        <section id="tab-overview" class="tab-panel active">
+          <div class="command-hero has-aurora border-beam stagger-1" data-spotlight>
+            <div class="aurora-backdrop" aria-hidden="true">
+              <div class="aurora-ribbon"></div>
+              <div class="aurora-ribbon ribbon-alt"></div>
+              <div class="aurora-ribbon ribbon-soft"></div>
+            </div>
             <div class="hero-copy">
               <div class="hero-eyebrow">
                 <span class="pulse-dot"></span>
-                <span>MULTI-AGENT REGIONAL CAPITAL SCOUTING</span>
+                <span class="shiny-text">ORBIT SPATIAL SCOUTING ENGINE · ACTIVE</span>
               </div>
-              <div class="hero-headline">Uncover quiet <span class="serif-em">₹150 Cr+</span> promoters &amp; industrial families across India.</div>
-              <p class="hero-desc">Cluster-first discovery across regional chambers, member directories, export councils, and public filings — verified and delivered into private 5-tab Google Sheets.</p>
+              <div class="hero-headline" data-blur-text>Discover quiet <span class="serif-em shiny-text">₹150 Cr+</span> industrial families &amp; regional LPs.</div>
+              <p class="hero-desc">Cluster-first scouting across Indian manufacturing hubs, chambers of commerce, and export councils — cross-checked by independent verification and published into private 5-tab Google Sheets.</p>
+              <div class="hero-actions">
+                <button class="btn btn-primary border-beam" id="hero-launch-btn" data-magnet>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  <span>Compose Scouting Mission</span>
+                </button>
+                <button class="btn btn-ghost" id="hero-vault-btn" data-magnet>Connect APIs &amp; Team Sheets</button>
+              </div>
             </div>
-            <div class="hero-radar" aria-hidden="true">
-              <svg viewBox="0 0 180 120" width="180" height="120" fill="none">
-                <circle cx="90" cy="60" r="48" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="3 3" />
-                <circle cx="90" cy="60" r="30" stroke="currentColor" stroke-opacity="0.22" />
-                <circle cx="90" cy="60" r="12" stroke="currentColor" stroke-opacity="0.35" />
-                <ellipse class="orbit-ring" cx="90" cy="60" rx="54" ry="20" transform="rotate(-18 90 60)" stroke="var(--gold)" stroke-opacity="0.65" stroke-width="1.2" />
-                <line x1="90" y1="6" x2="90" y2="114" stroke="currentColor" stroke-opacity="0.08" />
-                <line x1="20" y1="60" x2="160" y2="60" stroke="currentColor" stroke-opacity="0.08" />
-                <circle cx="90" cy="60" r="3.5" fill="var(--gold)" />
-                <circle cx="55" cy="48" r="2.8" fill="#34d399" />
-                <circle cx="128" cy="46" r="2.8" fill="#38bdf8" />
-                <circle cx="114" cy="84" r="2.5" fill="var(--gold)" />
-              </svg>
+
+            <!-- ANIMATED RADAR CORRIDOR VISUALIZER -->
+            <div class="radar-panel">
+              <div class="radar-scope" aria-hidden="true">
+                <div class="radar-sweep"></div>
+                <svg viewBox="0 0 220 220" width="210" height="210" fill="none">
+                  <circle cx="110" cy="110" r="95" stroke="currentColor" stroke-opacity="0.16" stroke-dasharray="3 4" />
+                  <circle cx="110" cy="110" r="65" stroke="currentColor" stroke-opacity="0.22" />
+                  <circle cx="110" cy="110" r="34" stroke="currentColor" stroke-opacity="0.32" />
+                  <ellipse class="orbit-ring" cx="110" cy="110" rx="92" ry="30" transform="rotate(-28 110 110)" stroke="var(--gold)" stroke-opacity="0.72" stroke-width="1.3" />
+                  <ellipse class="orbit-ring-alt" cx="110" cy="110" rx="82" ry="26" transform="rotate(36 110 110)" stroke="var(--cyan)" stroke-opacity="0.45" stroke-width="1" />
+                  <line x1="110" y1="8" x2="110" y2="212" stroke="currentColor" stroke-opacity="0.09" />
+                  <line x1="8" y1="110" x2="212" y2="110" stroke="currentColor" stroke-opacity="0.09" />
+                  <circle cx="110" cy="110" r="4" fill="var(--gold)" />
+                  <circle class="beacon beacon-1" cx="62" cy="116" r="4" fill="var(--gold)" />
+                  <circle class="beacon beacon-2" cx="68" cy="84" r="3.5" fill="var(--green)" />
+                  <circle class="beacon beacon-3" cx="122" cy="158" r="4" fill="var(--cyan)" />
+                  <circle class="beacon beacon-4" cx="106" cy="56" r="3.5" fill="var(--gold)" />
+                  <circle class="beacon beacon-5" cx="152" cy="112" r="3.5" fill="var(--green)" />
+                </svg>
+              </div>
+              <div class="radar-legend">
+                <div class="radar-legend-title">Active India Corridors</div>
+                <button type="button" class="corridor-btn" onclick="quickScoutCorridor('West', 'Maharashtra', 'Pune-Chakan')">
+                  <span class="dot ok"></span><span>West · Pune-Chakan &amp; Vapi</span><span class="corridor-go">Scout →</span>
+                </button>
+                <button type="button" class="corridor-btn" onclick="quickScoutCorridor('South', 'Tamil Nadu', 'Chennai-Hosur')">
+                  <span class="dot ok"></span><span>South · Chennai-Hosur &amp; Peenya</span><span class="corridor-go">Scout →</span>
+                </button>
+                <button type="button" class="corridor-btn" onclick="quickScoutCorridor('North', 'Haryana', 'Manesar-Faridabad')">
+                  <span class="dot ok"></span><span>North · Manesar &amp; NCR</span><span class="corridor-go">Scout →</span>
+                </button>
+                <button type="button" class="corridor-btn" onclick="quickScoutCorridor('South', 'Telangana', 'Hyderabad')">
+                  <span class="dot ok"></span><span>South · Hyderabad Pharma Belt</span><span class="corridor-go">Scout →</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          <div class="kpi-grid" id="kpi-grid"></div>
+          <div id="telemetry-ticker" class="stagger-2" style="margin-bottom:18px;"></div>
+          <div class="kpi-grid stagger-2" id="kpi-grid"></div>
 
+          <!-- INTERACTIVE INDIA CORRIDOR MATRIX -->
+          <div class="card card-elevated stagger-3" style="margin-bottom:18px;">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">REGIONAL INTELLIGENCE COVERAGE</div>
+                <h2>India Industrial Capital Corridor Matrix</h2>
+                <p class="muted">Click any industrial belt to stage it directly into your next scouting assignment.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="switchTab('launchpad')">Configure Custom Cluster →</button>
+            </div>
+            <div id="overview-corridor-matrix"></div>
+          </div>
+
+          <!-- ANIMATED MULTI-AGENT PIPELINE FLOW -->
+          <div class="card card-elevated stagger-3">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">ARCHITECTURE TELEMETRY</div>
+                <h2>Hierarchical Multi-Agent Execution Flow</h2>
+                <p class="muted">Bounded parallel passes with RunStateStore barriers — coordinators wait for child scouts before verification.</p>
+              </div>
+              <span class="badge gold">18 Specialized Agent Contracts</span>
+            </div>
+            <div class="arch-flow">
+              <div class="arch-node">
+                <div class="arch-stage">PASS 0</div>
+                <strong>Lead Orchestrator</strong>
+                <span>Credit limits &amp; India coverage plan</span>
+              </div>
+              <div class="arch-rail"><div class="rail-pulse"></div></div>
+              <div class="arch-node">
+                <div class="arch-stage">PASS 1 · PARALLEL</div>
+                <strong>Discovery Swarm</strong>
+                <span>4 scouts · clusters, chambers, exits</span>
+              </div>
+              <div class="arch-rail"><div class="rail-pulse delay-1"></div></div>
+              <div class="arch-node">
+                <div class="arch-stage">PASS 2–3 · PARALLEL</div>
+                <strong>Evidence Coordinators</strong>
+                <span>Ownership, ₹150 Cr filings &amp; contacts</span>
+              </div>
+              <div class="arch-rail"><div class="rail-pulse delay-2"></div></div>
+              <div class="arch-node">
+                <div class="arch-stage">PASS 4</div>
+                <strong>Critic &amp; Verification</strong>
+                <span>Rejects revenue/valuation proxies</span>
+              </div>
+              <div class="arch-rail"><div class="rail-pulse delay-3"></div></div>
+              <div class="arch-node highlight">
+                <div class="arch-stage">PASS 5 · DELIVERY</div>
+                <strong>5-Tab Google Sheet</strong>
+                <span>Private team writer ACL + read-back</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt stagger-4">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">RECENT MISSIONS</div>
+                <h2>Latest Scouting Activity</h2>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="switchTab('launchpad')">View All &amp; Compose →</button>
+            </div>
+            <div id="overview-runs-preview" class="runs-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: LAUNCHPAD & RUNS -->
+        <section id="tab-launchpad" class="tab-panel">
           <div class="split-layout">
             <div class="card card-elevated">
               <div class="card-head">
                 <div>
                   <div class="card-kicker">MISSION COMPOSER</div>
                   <h2>New LP Scouting Assignment</h2>
-                  <p class="muted">Configure sector, LLM reasoning engine, credit ceiling, and regional industrial clusters.</p>
+                  <p class="muted">Configure sector, Gemini/Groq model, credit allowance, and Indian industrial clusters.</p>
                 </div>
               </div>
 
@@ -164,19 +300,19 @@
                 <div class="llm-picker-wrap">
                   <div class="field-label">Reasoning LLM Engine &amp; Model *</div>
                   <div class="llm-cards" id="llm-provider-cards">
-                    <button type="button" class="llm-card active" data-provider="gemini">
+                    <button type="button" class="llm-card active" data-provider="gemini" data-spotlight data-tilt>
                       <div class="llm-card-top">
                         <strong>Google Gemini</strong>
                         <span class="badge info">BYOK</span>
                       </div>
-                      <span>2.5 Flash &amp; 2.5 Pro · Fast structured synthesis</span>
+                      <span>2.5 Flash &amp; 2.5 Pro · Deep synthesis</span>
                     </button>
-                    <button type="button" class="llm-card" data-provider="groq">
+                    <button type="button" class="llm-card" data-provider="groq" data-spotlight data-tilt>
                       <div class="llm-card-top">
                         <strong>Groq Cloud</strong>
                         <span class="badge gold">LPU</span>
                       </div>
-                      <span>Llama 3.3 70B &amp; Qwen 32B · Ultra-low latency</span>
+                      <span>Llama 3.3 70B &amp; Qwen 32B · High speed</span>
                     </button>
                   </div>
                   <div class="row-2 mt-sm">
@@ -204,6 +340,8 @@
                   </label>
                 </div>
 
+                <div class="budget-meter-box" id="budget-meter-box"></div>
+
                 <div>
                   <div class="field-label">Target States &amp; Industrial Clusters <span class="label-hint">(click to toggle coverage)</span></div>
                   <div id="region-chips" class="chip-grid"></div>
@@ -214,7 +352,7 @@
                 </div>
 
                 <div class="form-footer">
-                  <button type="submit" class="btn btn-primary btn-launch">
+                  <button type="submit" class="btn btn-primary">
                     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                     <span>Launch Multi-Agent Run</span>
                   </button>
@@ -226,9 +364,9 @@
             <div class="card">
               <div class="card-head">
                 <div>
-                  <div class="card-kicker">ARCHIVE &amp; TELEMETRY</div>
-                  <h2>Recent Scouting Runs</h2>
-                  <p class="muted">Select a run to inspect verification passes, contacts, and Sheets export.</p>
+                  <div class="card-kicker">MISSION ARCHIVE</div>
+                  <h2>All Scouting Runs</h2>
+                  <p class="muted">Click any mission to inspect verification stages, contacts, and Sheets export.</p>
                 </div>
                 <button class="btn btn-ghost btn-sm" id="refresh-runs-list-btn">Refresh</button>
               </div>
@@ -237,14 +375,14 @@
           </div>
         </section>
 
-        <!-- TAB 2: RUN INSPECTOR -->
+        <!-- VIEW 3: RUN INSPECTOR -->
         <section id="tab-inspector" class="tab-panel">
           <div class="card card-elevated">
             <div class="inspector-head">
               <div>
                 <div class="card-kicker" id="insp-kicker">RUN DOSSIER</div>
                 <h2 id="insp-title">No Run Selected</h2>
-                <p id="insp-meta" class="muted">Select a run from Launchpad to inspect progress, ₹150 Cr qualification, Contacts, and Evidence.</p>
+                <p id="insp-meta" class="muted">Select a run from Command Center or Launchpad to inspect progress, ₹150 Cr qualification, Contacts, and Evidence.</p>
               </div>
               <div class="actions">
                 <span id="insp-live-pill" class="live-pill" hidden><span class="pulse-dot"></span>Live Sync</span>
@@ -264,9 +402,7 @@
                 <button class="subtab" data-sub="coverage">Coverage &amp; Tasks</button>
               </div>
               <div class="filter-bar">
-                <div class="search-wrap">
-                  <input id="insp-search" placeholder="Filter person, company, state... ( / )" />
-                </div>
+                <input id="insp-search" placeholder="Filter prospects... ( / )" />
                 <select id="insp-filter">
                   <option value="all">All Statuses</option>
                   <option value="Evidence-supported prospect">Evidence-Supported</option>
@@ -280,30 +416,55 @@
           </div>
         </section>
 
-        <!-- TAB 3: CONNECTIONS & VAULT -->
+        <!-- VIEW 4: CONNECTIONS & VAULT -->
         <section id="tab-connections" class="tab-panel">
           <div class="vault-hero">
             <div>
               <div class="card-kicker">FERNET ENCRYPTED AT REST</div>
               <h2>Bring-Your-Own-Key Infrastructure</h2>
-              <p class="muted">Each teammate can connect their own Gemini, Groq, Firecrawl, Tavily, Spider, Hyperbrowser, and Google Service Account credentials. Raw secrets are encrypted before hitting SQLite/PostgreSQL and never returned in API responses.</p>
+              <p class="muted">Your team can independently configure Gemini or Groq LLMs, Firecrawl / Tavily / Spider / Hyperbrowser scrapers, Google Service Account JSON, and private Share Emails.</p>
             </div>
             <div class="vault-security-badges">
-              <span class="badge ok">AES-128-CBC + HMAC (Fernet)</span>
+              <span class="badge ok">Fernet AES-128 Encrypted</span>
               <span class="badge info">Private Team Sheet ACLs</span>
             </div>
           </div>
           <div id="keys-sections" class="vault-sections mt"></div>
         </section>
 
-        <!-- TAB 4: SOURCES & RULES -->
+        <!-- VIEW 5: POLICY & SOURCES -->
         <section id="tab-sources" class="tab-panel">
           <div class="card card-elevated">
             <div class="card-head">
               <div>
+                <div class="card-kicker">247 VC RULE SIMULATOR</div>
+                <h2>₹150 Crore Capital Qualification Checker</h2>
+                <p class="muted">Test whether an observed financial figure qualifies under Policy v2.0.0 before promotion.</p>
+              </div>
+            </div>
+            <div class="rule-sim-grid">
+              <label>Metric Type
+                <select id="sim-metric">
+                  <option value="net_worth">Individual / Family Net Worth</option>
+                  <option value="net_assets_standalone">Controlled Company Net Assets (Standalone)</option>
+                  <option value="net_assets_consolidated">Controlled Company Net Assets (Consolidated)</option>
+                  <option value="revenue">Annual Revenue / Turnover</option>
+                  <option value="valuation">Post-Money Valuation / Market Cap</option>
+                </select>
+              </label>
+              <label>Amount (INR Crore)
+                <input id="sim-amount" type="number" value="185" min="0" />
+              </label>
+              <div id="sim-result" class="sim-result"></div>
+            </div>
+          </div>
+
+          <div class="card card-elevated mt">
+            <div class="card-head">
+              <div>
                 <div class="card-kicker">POLICY v2.0.0 COMPLIANCE</div>
                 <h2>Public Source Routes &amp; Access States</h2>
-                <p class="muted">Openly accessible web routes only. Restricted portals (<code>login_required</code>, <code>payment_required</code>, <code>captcha_required</code>) automatically route to registered fallbacks.</p>
+                <p class="muted">Openly accessible web routes only. Restricted portals automatically fail over to registered fallbacks.</p>
               </div>
             </div>
             <div id="sources-table-wrap" class="mt"></div>
@@ -329,6 +490,8 @@
   <!-- TOAST STACK -->
   <div id="toast-stack" class="toast-stack"></div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/motion.js?v=4"></script>
+  <script src="/static/scenes.js?v=4"></script>
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>
