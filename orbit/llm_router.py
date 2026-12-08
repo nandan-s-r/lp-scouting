@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Any
 
 import requests
@@ -96,7 +97,6 @@ def generate_json(
         raise LLMError(f"Missing API key for LLM provider '{prov}'.")
 
     if prov == "gemini":
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent"
         payload = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"parts": [{"text": user_prompt}]}],
@@ -105,14 +105,21 @@ def generate_json(
                 "temperature": 0.2,
             },
         }
-        resp = requests.post(
-            url,
-            headers={"x-goog-api-key": api_key.strip(), "Content-Type": "application/json"},
-            json=payload,
-            timeout=timeout,
-        )
-        if resp.status_code != 200:
-            raise LLMError(redact_secrets(f"Gemini error ({resp.status_code}): {resp.text[:240]}"))
+        headers = {"x-goog-api-key": api_key.strip(), "Content-Type": "application/json"}
+        candidates = [chosen_model] + [m for m in SUPPORTED_MODELS["gemini"] if m != chosen_model]
+        resp = None
+        for idx, cand_model in enumerate(candidates):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:generateContent"
+            resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
+            if resp.status_code == 200:
+                break
+            if resp.status_code not in (404, 429, 500, 502, 503, 504) or idx == len(candidates) - 1:
+                break
+            time.sleep(1.0)
+        if resp is None or resp.status_code != 200:
+            code = resp.status_code if resp is not None else "unknown"
+            body = resp.text[:240] if resp is not None else "no response"
+            raise LLMError(redact_secrets(f"Gemini error ({code}): {body}"))
         data = resp.json()
         text = (
             data.get("candidates", [{}])[0]
@@ -143,7 +150,7 @@ def generate_json(
             models_resp = requests.get("https://api.groq.com/openai/v1/models", headers=headers, timeout=timeout)
             if models_resp.status_code == 200:
                 avail = [m.get("id") for m in (models_resp.json().get("data") or []) if m.get("id")]
-                fallback_model = next((m for m in RECOMMENDED_MODELS["groq"] if m in avail), avail[0] if avail else None)
+                fallback_model = next((m for m in SUPPORTED_MODELS["groq"] if m in avail), avail[0] if avail else None)
                 if fallback_model and fallback_model != chosen_model:
                     payload["model"] = fallback_model
                     resp = requests.post(
