@@ -16,11 +16,13 @@ try:
         expand_selected_regions,
         get_cities_for_state,
         load_india_geography,
+        resolve_all_cities_for_state,
     )
 except ImportError:
     expand_selected_regions = None  # type: ignore[assignment]
     get_cities_for_state = None  # type: ignore[assignment]
     load_india_geography = None  # type: ignore[assignment]
+    resolve_all_cities_for_state = None  # type: ignore[assignment]
 from harness.orchestrator import build_state_coverage_plan, make_task
 from harness.publisher import publish_run_to_sheets
 from harness.registry import RegistryManager
@@ -230,20 +232,27 @@ def execute_orbit_run(
 
         def _discover_region(reg_entry: dict[str, Any]) -> dict[str, Any]:
             state_name = reg_entry["state"]
-            cities = [str(c).strip() for c in (reg_entry.get("clusters") or []) if str(c).strip()]
-            if not cities and get_cities_for_state is not None:
+            existing_clusters = [str(c).strip() for c in (reg_entry.get("clusters") or []) if str(c).strip()]
+            if resolve_all_cities_for_state is not None:
+                cities = resolve_all_cities_for_state(
+                    state_name, existing_clusters=existing_clusters, workspace_root=workspace_root
+                )
+            elif get_cities_for_state is not None:
                 try:
-                    cities = [
-                        str(c).strip()
-                        for c in (get_cities_for_state(state_name, workspace_root) or [])
-                        if str(c).strip()
-                    ]
+                    cities = list(
+                        dict.fromkeys(
+                            [*(get_cities_for_state(state_name, workspace_root) or []), *existing_clusters]
+                        )
+                    )
                 except Exception:
-                    cities = []
+                    cities = existing_clusters
+            else:
+                cities = existing_clusters
             if not cities:
                 cities = [state_name]
 
             reg_entry["cities_targeted"] = list(cities)
+            reg_entry["clusters"] = list(cities)
             reg_entry.setdefault("queries_attempted", [])
             reg_entry.setdefault("source_routes_attempted", [])
             reg_entry.setdefault("access_limitations", [])

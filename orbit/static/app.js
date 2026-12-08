@@ -661,10 +661,14 @@ async function refreshInspector() {
   }
 
   const sheetEl = document.getElementById("insp-sheet-link");
+  const regCounts = run.publication?.regional_tabs_written;
+  const regSummary = regCounts
+    ? `North (${regCounts.North ?? 0}) · East (${regCounts.East ?? 0}) · South (${regCounts.South ?? 0}) · West (${regCounts.West ?? 0})`
+    : "North · East · South · West split";
   if (run.spreadsheet_url) {
-    sheetEl.innerHTML = `<span>Google Sheet (Private Team ACL): <a href="${esc(run.spreadsheet_url)}" target="_blank" rel="noopener">${esc(run.spreadsheet_url)}</a></span><span class="badge ${run.publication?.readback_verified ? "ok" : "warn"}">Read-back: ${run.publication?.readback_verified}</span>`;
+    sheetEl.innerHTML = `<span>Google Sheet (Private Team ACL): <a href="${esc(run.spreadsheet_url)}" target="_blank" rel="noopener">${esc(run.spreadsheet_url)}</a></span><div style="display:flex;gap:6px;flex-wrap:wrap;"><span class="badge info">${esc(regSummary)}</span><span class="badge ${run.publication?.readback_verified ? "ok" : "warn"}">Read-back: ${run.publication?.readback_verified}</span></div>`;
   } else {
-    sheetEl.innerHTML = `<span>Google Sheet: Not published yet (${esc(run.publication?.status || "add Service Account JSON in Vault to publish")})</span><span class="badge gold">5-tab ready</span>`;
+    sheetEl.innerHTML = `<span>Google Sheet: Not published yet (${esc(run.publication?.status || "add Service Account JSON in Vault to publish")})</span><span class="badge gold">${esc(regSummary)}</span>`;
   }
   renderInspectorBody();
 }

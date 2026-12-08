@@ -625,3 +625,136 @@ def test_india_geography_hierarchy_and_multi_city_scraping(
     assert "Vapi" in joined
     assert "Morbi" in joined
     assert len(queries_seen) >= 3
+
+    # Verify selecting a state with only one cluster still expands & targets ALL cities in that state
+    create_full_res = client.post(
+        "/api/runs",
+        json={
+            "sector": "Precision Engineering [FIXTURE]",
+            "llm_provider": "groq",
+            "max_credits": 80,
+            "max_searches": 6,
+            "max_pages": 12,
+            "regions": [{"region": "West India", "state": "Gujarat", "clusters": ["Rajkot"]}],
+            "execute_immediately": False,
+        },
+    )
+    assert create_full_res.status_code == 200
+    full_cov = create_full_res.json()["coverage"]["regions"][0]["clusters"]
+    assert {"Rajkot", "Ahmedabad", "Surat", "Vapi", "Morbi", "Jamnagar"}.issubset(set(full_cov))
+
+
+def test_google_sheet_regional_split_north_east_south_west(tmp_path: Path) -> None:
+    from harness.orchestrator import init_scouting_run
+    from harness.publisher import publish_run_to_sheets
+    from harness.state import RunStateStore
+
+    ws = _create_temp_workspace(tmp_path)
+    assignment = init_scouting_run(
+        ws,
+        sector="Industrial Components [FIXTURE]",
+        prompt="Test North East South West Sheet split",
+        max_searches=5,
+        max_pages=10,
+        max_credits=40,
+    )
+    run_id = assignment["run_id"]
+    store = RunStateStore(ws, run_id)
+
+    samples = [
+        ("pros_n1", "Amit Kapoor [FIXTURE]", "Kapoor Gears Pvt Ltd", "Gurugram, Haryana"),
+        ("pros_e1", "Subhash Bose [FIXTURE]", "Bengal Forge Ltd", "Kolkata, West Bengal"),
+        ("pros_s1", "Karthik Rao [FIXTURE]", "Peenya Tools Pvt Ltd", "Bengaluru, Karnataka"),
+        ("pros_w1", "Rohan Deshmukh [FIXTURE]", "Chakan Auto Ltd", "Pune, Maharashtra"),
+    ]
+    for pid, person, company, geo in samples:
+        store.save_candidate(
+            {
+                "prospect_id": pid,
+                "policy_version": "2.0.0",
+                "entity_ids": {"person_id": f"ent_p_{pid}", "operating_company_id": f"ent_c_{pid}"},
+                "person_or_family": person,
+                "business_or_group": company,
+                "potential_investing_entity": company,
+                "potential_investing_entity_type": "operating_company",
+                "prospect_type": "Business Owner / Promoter",
+                "role_or_ownership": "Managing Director",
+                "wealth_creation_sector": "Industrial Components",
+                "business_geography": geo,
+                "residence_base": geo,
+                "discovery_route": "Regional association",
+                "regional_connection": geo,
+                "visibility_assessment": "Regional / trade-circle visibility",
+                "visibility_assessment_basis": "Trade directory",
+                "capital_qualification": {
+                    "qualification_basis": "company_net_assets",
+                    "qualifying_person_family_or_company": company,
+                    "financial_metric": "Net Assets",
+                    "accounting_basis": "standalone",
+                    "amount": 180.0,
+                    "currency": "INR",
+                    "effective_date": "2025-03-31",
+                    "ownership_or_control_evidence": "Promoter holds 70%",
+                    "source_ids": ["industrial_ecosystems"],
+                    "reported_or_estimated": "reported",
+                    "qualification_status": "needs_review",
+                    "limitations": "Fixture test",
+                },
+                "ownership_evidence": "70% promoter shareholding",
+                "company_financials": {"summary": "Standalone net assets INR 180 Cr"},
+                "personal_family_wealth_evidence": "Not verified",
+                "estimated_stake_value_summary": None,
+                "liquidity_evidence": "Not verified",
+                "investment_activity": "No confirmed LP commitment",
+                "potential_relevance_to_247_vc": "Industrial overlap",
+                "priority_assessment": {
+                    "priority": "P1",
+                    "rationale": "Fixture test",
+                    "lp_type_distinction": "Possible first-time LP",
+                },
+                "evidence_confidence": "High",
+                "contact_ids": [],
+                "professional_linkedin": None,
+                "professional_email": None,
+                "professional_phone": None,
+                "contact_type_access_route": "Direct",
+                "source_urls": ["https://example.com/fixture"],
+                "claim_ids": [],
+                "open_questions": [],
+                "prior_run_flags": [],
+                "cross_sector_flags": [],
+                "review_status": "Needs Review",
+                "analyst_relationship_status": None,
+                "analyst_notes": None,
+                "last_verified": "2026-12-08",
+                "run_id": run_id,
+            }
+        )
+
+    class MemorySheetsClient:
+        def __init__(self) -> None:
+            self.tabs: dict[str, list[list[str]]] = {}
+
+        def create_spreadsheet(self, title: str, tab_names: list[str]) -> dict[str, str]:
+            for t in tab_names:
+                self.tabs[t] = []
+            return {
+                "spreadsheet_id": "sheet-split-123",
+                "spreadsheet_url": "https://docs.google.com/spreadsheets/d/sheet-split-123/edit",
+            }
+
+        def read_tab(self, spreadsheet_id: str, tab_name: str) -> list[list[str]]:
+            return self.tabs.get(tab_name, [])
+
+        def write_tab(self, spreadsheet_id: str, tab_name: str, rows: list[list[str]]) -> None:
+            self.tabs[tab_name] = rows
+
+    client = MemorySheetsClient()
+    pub = publish_run_to_sheets(ws, run_id, client)
+    assert pub["readback_verified"] is True
+    assert pub["regional_tabs_written"] == {"North": 1, "East": 1, "South": 1, "West": 1}
+    assert set(["North", "East", "South", "West"]).issubset(client.tabs.keys())
+    assert "Amit Kapoor [FIXTURE]" in " ".join(client.tabs["North"][1])
+    assert "Subhash Bose [FIXTURE]" in " ".join(client.tabs["East"][1])
+    assert "Karthik Rao [FIXTURE]" in " ".join(client.tabs["South"][1])
+    assert "Rohan Deshmukh [FIXTURE]" in " ".join(client.tabs["West"][1])

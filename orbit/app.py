@@ -273,7 +273,9 @@ def create_orbit_app(
         store = RunStateStore(workspace_root, assignment["run_id"])
         if payload.regions:
             expanded_regions = expand_selected_regions(
-                [r.model_dump() for r in payload.regions], workspace_root
+                [r.model_dump() for r in payload.regions],
+                workspace_root,
+                include_all_state_cities=True,
             )
             build_state_coverage_plan(
                 store,

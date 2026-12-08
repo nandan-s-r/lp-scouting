@@ -91,8 +91,14 @@ COVERAGE_USAGE_COLUMNS: list[str] = [
     "Notes / Limitations",
 ]
 
+REGIONAL_TABS: tuple[str, ...] = ("North", "East", "South", "West")
+
 REQUIRED_TABS: list[str] = [
     "Prospects",
+    "North",
+    "East",
+    "South",
+    "West",
     "Needs Review",
     "Contacts",
     "Evidence",

@@ -205,11 +205,79 @@ def get_region_for_state(state_name: str, workspace_root: Path | None = None) ->
     return entry[0]
 
 
+def resolve_all_cities_for_state(
+    state_name: str,
+    *,
+    existing_clusters: list[str] | None = None,
+    workspace_root: Path | None = None,
+) -> list[str]:
+    """Return ALL canonical cities for a State/UT merged with any custom clusters (deduplicated)."""
+    canonical: list[str] = []
+    try:
+        canonical = get_cities_for_state(state_name, workspace_root)
+    except Exception:
+        canonical = []
+    merged = _dedupe_preserve_order(list(canonical) + list(existing_clusters or []))
+    return merged or ([state_name.strip()] if state_name.strip() else [])
+
+
+def resolve_region_short_name(
+    prospect: dict[str, Any],
+    *,
+    coverage_regions: list[dict[str, Any]] | None = None,
+    workspace_root: Path | None = None,
+) -> str:
+    """Resolve a prospect to 'North', 'East', 'South', or 'West' using State/UT/City geography."""
+    try:
+        tree = load_india_geography(workspace_root)
+        regions_map = tree.get("regions") or {}
+    except Exception:
+        regions_map = {}
+
+    haystack = " ".join(
+        str(prospect.get(k) or "")
+        for k in ("regional_connection", "business_geography", "residence_base")
+    ).lower()
+
+    # 1. Exact/substring State or UT match first
+    for region_name, region_data in regions_map.items():
+        short = region_name.replace(" India", "").strip()
+        for state_name in (region_data.get("jurisdictions") or {}):
+            if state_name.lower() in haystack:
+                return short
+
+    # 2. Match any city/cluster in the prospect geography text
+    for region_name, region_data in regions_map.items():
+        short = region_name.replace(" India", "").strip()
+        for j_data in (region_data.get("jurisdictions") or {}).values():
+            for city in j_data.get("cities") or []:
+                token = str(city).split("-")[0].strip().lower()
+                if len(token) >= 4 and token in haystack:
+                    return short
+
+    # 3. Match run coverage entries
+    for cov in coverage_regions or []:
+        st = str(cov.get("state") or "").lower()
+        clusters = [str(c).lower() for c in (cov.get("clusters") or [])]
+        if (st and st in haystack) or any(c and c.split("-")[0] in haystack for c in clusters):
+            try:
+                return normalize_region_name(str(cov.get("region") or "")).replace(" India", "").strip()
+            except Exception:
+                pass
+
+    for token, short in (("north", "North"), ("east", "East"), ("south", "South"), ("west", "West")):
+        if token in haystack:
+            return short
+    return "West"
+
+
 def expand_selected_regions(
     selections: list[dict[str, Any]],
     workspace_root: Path | None = None,
+    *,
+    include_all_state_cities: bool = False,
 ) -> list[dict[str, Any]]:
-    """Normalize region names and expand empty cluster lists into full city coverage per State/UT."""
+    """Normalize region names and expand cluster lists (all state cities when empty or `include_all_state_cities=True`)."""
     if not selections:
         return []
 
@@ -257,7 +325,10 @@ def expand_selected_regions(
                     raise ValueError(
                         f"State '{canonical_state}' belongs to '{canonical_region}', not '{normalized_region}'."
                     )
-            clusters = raw_clusters if raw_clusters else list(default_cities)
+            if include_all_state_cities:
+                clusters = _dedupe_preserve_order(list(default_cities) + raw_clusters)
+            else:
+                clusters = raw_clusters if raw_clusters else list(default_cities)
             _upsert(canonical_region, canonical_state, clusters, raw)
         elif raw_region:
             canonical_region = normalize_region_name(raw_region)

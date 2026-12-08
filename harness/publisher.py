@@ -9,6 +9,7 @@ from typing import Any
 
 from harness.budget import BudgetTracker, CreditLedger
 from harness.dedup import resolve_run_entities
+from harness.geography import resolve_region_short_name
 from harness.registry import RegistryManager
 from harness.state import RunStateStore, atomic_write_json, utc_now
 from harness.validator import validate_run_records
@@ -18,6 +19,7 @@ from integrations.sheets_adapter import (
     EVIDENCE_COLUMNS,
     NEEDS_REVIEW_COLUMNS,
     PRIMARY_COLUMNS,
+    REGIONAL_TABS,
     REQUIRED_TABS,
     SheetsClient,
     SheetsError,
@@ -209,21 +211,64 @@ def publish_run_to_sheets(
                 ev_order.append(cid)
         merged_ev = [EVIDENCE_COLUMNS] + [ev_by_id[cid] for cid in ev_order]
 
+        # Regional split tabs (North, East, South, West) containing all prospects partitioned by region
+        coverage_regions = (pkg.coverage or {}).get("regions") or []
+        all_candidates = [*pkg.primary_candidates, *pkg.needs_review_candidates]
+        by_region: dict[str, list[dict[str, Any]]] = {tab: [] for tab in REGIONAL_TABS}
+        for candidate in all_candidates:
+            reg_tab = resolve_region_short_name(
+                candidate, coverage_regions=coverage_regions, workspace_root=workspace_root
+            )
+            if reg_tab not in by_region:
+                reg_tab = "West"
+            by_region[reg_tab].append(candidate)
+
+        regional_expected: dict[str, list[list[str]]] = {}
+        regional_counts: dict[str, int] = {}
+        for reg_tab in REGIONAL_TABS:
+            existing_reg_table = client.read_tab(spreadsheet_id, reg_tab)
+            _, existing_reg_by_id = rows_to_dicts(existing_reg_table)
+            reg_rows = [
+                prospect_to_sheet_row(
+                    p,
+                    existing_row=existing_reg_by_id.get(p["prospect_id"]),
+                )
+                for p in by_region[reg_tab]
+            ]
+            merged_reg = merge_upsert_rows(existing_reg_table, reg_rows, PRIMARY_COLUMNS)
+            client.write_tab(spreadsheet_id, reg_tab, merged_reg)
+            regional_expected[reg_tab] = reg_rows
+            regional_counts[reg_tab] = len(reg_rows)
+
         client.write_tab(spreadsheet_id, "Prospects", merged_prospects)
         client.write_tab(spreadsheet_id, "Needs Review", merged_nr)
         client.write_tab(spreadsheet_id, "Contacts", merged_contacts)
         client.write_tab(spreadsheet_id, "Evidence", merged_ev)
 
-        # Mandatory read-back verification across Prospects, Needs Review, Contacts, Evidence
+        # Mandatory read-back verification across Prospects, Needs Review, North/East/South/West, Contacts, Evidence
         rb_prospects = verify_tab_readback(primary_rows, client.read_tab(spreadsheet_id, "Prospects"))
         rb_nr = verify_tab_readback(nr_rows, client.read_tab(spreadsheet_id, "Needs Review"))
+        rb_regional = [
+            verify_tab_readback(regional_expected[reg_tab], client.read_tab(spreadsheet_id, reg_tab))
+            for reg_tab in REGIONAL_TABS
+        ]
         rb_contacts_table = client.read_tab(spreadsheet_id, "Contacts")
         rb_ev_table = client.read_tab(spreadsheet_id, "Evidence")
         contacts_ok = max(0, len(rb_contacts_table) - 1) >= len(pkg.contacts)
         ev_ok = max(0, len(rb_ev_table) - 1) >= len(pkg.claims)
 
-        verified = rb_prospects.verified and rb_nr.verified and contacts_ok and ev_ok
-        discrepancies = [*rb_prospects.discrepancies, *rb_nr.discrepancies]
+        verified = (
+            rb_prospects.verified
+            and rb_nr.verified
+            and all(r.verified for r in rb_regional)
+            and contacts_ok
+            and ev_ok
+        )
+        discrepancies = [
+            *rb_prospects.discrepancies,
+            *rb_nr.discrepancies,
+            *[d for r in rb_regional for d in r.discrepancies],
+        ]
         if not contacts_ok:
             discrepancies.append(
                 f"Contacts tab row count mismatch: expected >={len(pkg.contacts)}, got {max(0, len(rb_contacts_table) - 1)}."
@@ -289,6 +334,7 @@ def publish_run_to_sheets(
             "spreadsheet_url": spreadsheet_url,
             "title": pkg.title,
             "primary_rows_written": len(primary_rows),
+            "regional_tabs_written": regional_counts,
             "needs_review_rows_written": len(nr_rows),
             "contacts_rows_written": len(pkg.contacts),
             "evidence_rows_written": len(pkg.claims),
