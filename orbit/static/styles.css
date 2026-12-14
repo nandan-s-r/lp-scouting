@@ -534,7 +534,7 @@ html[data-theme="ivory"] .radar-panel { background: rgba(20, 23, 32, 0.04); }
 .budget-meter-box {
   background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.78rem;
 }
-.progress-track { height: 6px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.progress-track { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 6px; }
 .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--cyan)); border-radius: 999px; transition: width 0.35s ease; }
 
 /* LLM PICKER CARDS */
@@ -589,9 +589,9 @@ textarea { min-height: 76px; font-family: var(--mono); font-size: 0.77rem; }
   transition: all 0.15s ease;
 }
 .chip:hover { border-color: var(--border-strong); color: var(--text); }
-.chip-region { font-family: var(--mono); font-size: 0.65rem; padding: 2px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.05); color: var(--muted); }
+.chip-region { font-family: var(--mono); font-size: 0.65rem; padding: 2px 5px; border-radius: 4px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); }
 .chip.selected { background: var(--gold-dim); border-color: var(--gold-border); color: var(--text); }
-.chip.selected .chip-region { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+.chip.selected .chip-region { background: var(--panel-hover); color: var(--text); }
 .row-custom-chip { display: flex; gap: 8px; margin-top: 9px; }
 .row-custom-chip input { flex: 1; }
 .form-footer { display: flex; align-items: center; gap: 12px; margin-top: 4px; }

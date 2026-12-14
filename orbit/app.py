@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import hmac
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,7 @@ from harness.publisher import publish_run_to_sheets
 from harness.source_routing import SourceRegistry
 from harness.state import RunStateStore
 from integrations.contact_enrichment import ENRICHMENT_ENV_MAP, verify_enrichment_key
+from integrations.firecrawl_adapter import redact_secrets
 from integrations.sheets_adapter import GoogleAPISheetsClient
 from integrations.web_providers import verify_provider_api_key
 from orbit.db import MANAGED_KEYS, OrbitDB
@@ -93,7 +95,7 @@ def create_orbit_app(
 
     def _check_access(x_orbit_passcode: str | None = Header(default=None)) -> None:
         required = os.environ.get("ORBIT_ACCESS_PASSWORD", "").strip()
-        if required and x_orbit_passcode != required:
+        if required and not hmac.compare_digest((x_orbit_passcode or "").encode("utf-8"), required.encode("utf-8")):
             raise HTTPException(status_code=401, detail="Invalid or missing Orbit team passcode.")
 
     @app.get("/healthz")
@@ -103,9 +105,12 @@ def create_orbit_app(
     @app.get("/api/auth/status")
     def auth_status(x_orbit_passcode: str | None = Header(default=None)) -> dict[str, Any]:
         required = os.environ.get("ORBIT_ACCESS_PASSWORD", "").strip()
+        unlocked = (not required) or hmac.compare_digest(
+            (x_orbit_passcode or "").encode("utf-8"), required.encode("utf-8")
+        )
         return {
             "auth_required": bool(required),
-            "unlocked": (not required) or (x_orbit_passcode == required),
+            "unlocked": unlocked,
         }
 
     @app.get("/api/overview", dependencies=[Depends(_check_access)])
@@ -170,24 +175,14 @@ def create_orbit_app(
             return test_llm_key(prov, key, model=payload.model)
 
         if prov in {"firecrawl", "tavily", "spider", "hyperbrowser"}:
-            if payload.api_key:
-                # Temporarily test supplied key via env override without persisting if untested
-                env_map = {
-                    "firecrawl": "FIRECRAWL_API_KEY",
-                    "tavily": "TAVILY_API_KEY",
-                    "spider": "SPIDER_API_KEY",
-                    "hyperbrowser": "HYPERBROWSER_API_KEY",
-                }
-                prev = os.environ.get(env_map[prov])
-                os.environ[env_map[prov]] = payload.api_key.strip()
-                try:
-                    return verify_provider_api_key(workspace_root, prov)
-                finally:
-                    if prev is None:
-                        os.environ.pop(env_map[prov], None)
-                    else:
-                        os.environ[env_map[prov]] = prev
-            return verify_provider_api_key(workspace_root, prov)
+            env_map = {
+                "firecrawl": "FIRECRAWL_API_KEY",
+                "tavily": "TAVILY_API_KEY",
+                "spider": "SPIDER_API_KEY",
+                "hyperbrowser": "HYPERBROWSER_API_KEY",
+            }
+            key = payload.api_key or effective.get(env_map[prov], "")
+            return verify_provider_api_key(workspace_root, prov, api_key=key)
 
         if prov in ENRICHMENT_ENV_MAP:
             env_name = ENRICHMENT_ENV_MAP[prov]
@@ -332,7 +327,7 @@ def create_orbit_app(
             sync_run_snapshot_to_db(workspace_root, db, run_id, status="published")
             return pub
         except Exception as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(status_code=400, detail=redact_secrets(str(exc))) from exc
 
     @app.post("/api/runs/{run_id}/enrich-contacts", dependencies=[Depends(_check_access)])
     def enrich_contacts_endpoint(run_id: str) -> dict[str, Any]:
@@ -341,9 +336,9 @@ def create_orbit_app(
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found.") from exc
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(status_code=400, detail=redact_secrets(str(exc))) from exc
         except Exception as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+            raise HTTPException(status_code=400, detail=redact_secrets(str(exc))) from exc
 
     if STATIC_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

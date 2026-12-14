@@ -424,7 +424,7 @@ def verify_tab_readback(
         for field_name in key_fields:
             exp_val = sanitize_cell_value(exp.get(field_name, ""))
             act_val = str(actual.get(field_name, "")).strip()
-            if exp_val != act_val:
+            if exp_val != act_val and not (exp_val.startswith("'") and exp_val[1:] == act_val):
                 discrepancies.append(
                     f"Field mismatch for '{pid}'.'{field_name}': expected {exp_val!r}, got {act_val!r}."
                 )
@@ -536,12 +536,9 @@ class GSheetsCLIClient:
         titles = {str(s.get("title", "")) for s in sheets}
         if tab_name not in titles:
             return []
-        try:
-            data = self._run_gsheets(
-                ["readonly", "read", spreadsheet_id, f"{tab_name}!A1:AZ5000"]
-            )
-        except SheetsError:
-            return []
+        data = self._run_gsheets(
+            ["readonly", "read", spreadsheet_id, f"{tab_name}!A1:AZ5000"]
+        )
         if not isinstance(data, list):
             return []
         return [[str(cell) for cell in row] for row in data if isinstance(row, list)]
@@ -623,6 +620,12 @@ class GoogleAPISheetsClient:
 
     def read_tab(self, spreadsheet_id: str, tab_name: str) -> list[list[str]]:
         try:
+            meta = self.service.spreadsheets().get(spreadsheetId=spreadsheet_id).execute()
+            existing_titles = {
+                s["properties"]["title"] for s in meta.get("sheets", []) if "properties" in s
+            }
+            if tab_name not in existing_titles:
+                return []
             res = (
                 self.service.spreadsheets()
                 .values()
@@ -631,8 +634,8 @@ class GoogleAPISheetsClient:
             )
             values = res.get("values") or []
             return [[str(c) for c in row] for row in values]
-        except Exception:
-            return []
+        except Exception as exc:
+            raise SheetsError(f"Failed to read Google Sheet tab '{tab_name}': {exc}") from exc
 
     def write_tab(self, spreadsheet_id: str, tab_name: str, rows: list[list[str]]) -> None:
         meta = self.service.spreadsheets().get(spreadsheetId=spreadsheet_id).execute()

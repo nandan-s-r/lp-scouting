@@ -179,6 +179,7 @@ async function api(path, options = {}) {
 }
 
 window.switchTab = (name) => {
+  if (name !== "inspector") stopRunPolling();
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
   const [title, sub] = TAB_TITLES[name] || ["Orbit", ""];
@@ -222,7 +223,7 @@ function ringSvg(pct, color = "var(--gold)") {
   return `
     <div class="kpi-ring">
       <svg width="46" height="46" viewBox="0 0 46 46">
-        <circle cx="23" cy="23" r="${r}" stroke="rgba(255,255,255,0.08)" stroke-width="4" fill="none" />
+        <circle cx="23" cy="23" r="${r}" stroke="var(--border)" stroke-width="4" fill="none" />
         <circle class="kpi-ring-arc" cx="23" cy="23" r="${r}" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round"
           stroke-dasharray="${c.toFixed(1)}" style="--ring-circumference:${c.toFixed(1)};--ring-target:${offset.toFixed(1)};stroke-dashoffset:${offset.toFixed(1)};" />
       </svg>
@@ -684,10 +685,11 @@ async function refreshInspector() {
   state.selectedRun = run;
   document.getElementById("insp-kicker").textContent = `RUN DOSSIER · ${run.run_id}`;
   document.getElementById("insp-title").textContent = `${run.sector}`;
-  document.getElementById("insp-meta").textContent = `Status: ${run.status} · LLM: ${run.llm_provider} (${run.llm_model}) · Candidates: ${(run.candidates || []).length} · Contacts: ${(run.contacts || []).length}`;
+  document.getElementById("insp-meta").textContent = `Status: ${run.status} · LLM: ${run.llm_provider} (${run.llm_model}) · Candidates: ${(run.candidates || []).length} · Contacts: ${(run.contacts || []).length}${run.error ? ` · Error: ${run.error}` : ""}`;
   renderStepper(run);
 
-  if (run.status === "running" || run.status === "queued") {
+  const isRunning = run.status === "queued" || String(run.status || "").startsWith("running");
+  if (isRunning) {
     document.getElementById("insp-live-pill").hidden = false;
     if (!state.pollTimer) {
       state.pollTimer = setInterval(() => {

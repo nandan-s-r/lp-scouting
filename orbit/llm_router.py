@@ -28,11 +28,29 @@ class LLMError(RuntimeError):
 
 
 def _strip_json_fences(text: str) -> str:
-    cleaned = text.strip()
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text or "", flags=re.IGNORECASE).strip()
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
         cleaned = re.sub(r"\s*```$", "", cleaned)
     return cleaned.strip()
+
+
+def _parse_json_dict(text: str) -> dict[str, Any]:
+    cleaned = _strip_json_fences(text)
+    if not cleaned:
+        raise LLMError("LLM returned empty response.")
+    try:
+        parsed = json.loads(cleaned)
+    except json.JSONDecodeError:
+        match = re.search(r"(\{[\s\S]*\}|\[[\s\S]*\])", cleaned)
+        if not match:
+            raise LLMError("LLM response did not contain valid JSON.")
+        parsed = json.loads(match.group(1))
+    if isinstance(parsed, list):
+        return {"leads": parsed}
+    if isinstance(parsed, dict):
+        return parsed
+    raise LLMError("LLM JSON response was not an object or list.")
 
 
 def test_llm_key(provider: str, api_key: str, model: str | None = None, timeout: float = 12.0) -> dict[str, Any]:
@@ -121,13 +139,12 @@ def generate_json(
             body = resp.text[:240] if resp is not None else "no response"
             raise LLMError(redact_secrets(f"Gemini error ({code}): {body}"))
         data = resp.json()
-        text = (
-            data.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [{}])[0]
-            .get("text", "")
-        )
-        return json.loads(_strip_json_fences(text))
+        candidates_list = data.get("candidates") or []
+        parts_list = (candidates_list[0].get("content") or {}).get("parts") or [] if candidates_list else []
+        if not parts_list:
+            raise LLMError("Gemini returned empty or safety-filtered response.")
+        text = str(parts_list[0].get("text") or "")
+        return _parse_json_dict(text)
 
     if prov == "groq":
         headers = {"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"}
@@ -162,7 +179,10 @@ def generate_json(
         if resp.status_code != 200:
             raise LLMError(redact_secrets(f"Groq error ({resp.status_code}): {resp.text[:240]}"))
         data = resp.json()
-        text = data["choices"][0]["message"]["content"]
-        return json.loads(_strip_json_fences(text))
+        choices = data.get("choices") or []
+        if not choices:
+            raise LLMError("Groq returned empty choices.")
+        text = str((choices[0].get("message") or {}).get("content") or "")
+        return _parse_json_dict(text)
 
     raise LLMError(f"Unsupported LLM provider '{provider}'. Choose 'gemini' or 'groq'.")

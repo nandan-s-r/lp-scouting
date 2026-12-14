@@ -44,7 +44,7 @@ class OrbitSecretRow(Base):
 
     key_name = Column(String(128), primary_key=True)
     encrypted_value = Column(Text, nullable=False)
-    updated_at = Column(DateTime, nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
 
 
 class OrbitRunRow(Base):
@@ -57,7 +57,7 @@ class OrbitRunRow(Base):
     llm_model = Column(String(128), nullable=True)
     spreadsheet_url = Column(Text, nullable=True)
     snapshot_json = Column(Text, nullable=False)
-    updated_at = Column(DateTime, nullable=False)
+    updated_at = Column(DateTime(timezone=True), nullable=False)
 
 
 def _utc_dt() -> datetime:
@@ -100,7 +100,7 @@ class OrbitDB:
             database_url or os.environ.get("DATABASE_URL"), self.workspace_root
         )
         connect_args = {"check_same_thread": False} if self.db_url.startswith("sqlite") else {}
-        self.engine = create_engine(self.db_url, connect_args=connect_args, future=True)
+        self.engine = create_engine(self.db_url, connect_args=connect_args, pool_pre_ping=True, future=True)
         Base.metadata.create_all(self.engine)
         self.Session = sessionmaker(bind=self.engine, autoflush=False, autocommit=False)
         self._fernet = _get_fernet(self.workspace_root)

@@ -175,13 +175,17 @@ def _validate_capital_qualification(prospect: dict[str, Any]) -> list[Validation
                     f"Cannot qualify ₹150 Cr threshold using '{cq.get('financial_metric')}'; must use net worth or company net assets.",
                 )
             )
-        if currency == "INR" and (amount is None or float(amount) <= THRESHOLD_INR_CRORE):
+        try:
+            numeric_amount = float(amount) if amount is not None else None
+        except (TypeError, ValueError):
+            numeric_amount = None
+        if currency != "INR" or numeric_amount is None or numeric_amount <= THRESHOLD_INR_CRORE:
             issues.append(
                 ValidationIssue(
                     "error",
                     "BELOW_150CR_THRESHOLD",
                     pid,
-                    f"Qualifying amount ({amount} {currency} Cr) must be strictly above ₹150 crore.",
+                    f"Qualifying amount ({amount} {currency} Cr) must be in INR and strictly above ₹150 crore.",
                 )
             )
         if _is_director_only_without_ownership(own_ev):
@@ -238,10 +242,11 @@ def _validate_contact_record(contact: dict[str, Any]) -> list[ValidationIssue]:
     # Filing / secretarial emails must not be mislabeled as promoter's direct personal email
     if ctype == "direct":
         filing_indicators = ("mca", "roc", "annual return", "mgt-7", "aoc-4", "exchange filing")
-        cs_indicators = ("company secretary", "compliance officer", "cs@", "secretarial@", "compliance@", "roc@", "info@", "contact@")
-        if (any(f in src for f in filing_indicators) and any(cs in email or cs in desig for cs in cs_indicators)) or any(
-            cs in email for cs in ("cs@", "secretarial@", "compliance@", "info@", "contact@")
-        ):
+        cs_prefixes = ("cs@", "secretarial@", "compliance@", "roc@", "info@", "contact@")
+        cs_desig = ("company secretary", "compliance officer")
+        email_is_cs = any(email.startswith(p) or f".{p}" in email for p in cs_prefixes)
+        desig_is_cs = any(d in desig for d in cs_desig)
+        if (any(f in src for f in filing_indicators) and (email_is_cs or desig_is_cs)) or email_is_cs:
             issues.append(
                 ValidationIssue(
                     "error",

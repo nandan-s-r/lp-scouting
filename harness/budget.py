@@ -389,6 +389,7 @@ class BudgetTracker:
         credits: int = 0,
         credits_reported: bool = False,
         tasks: int = 0,
+        record_firecrawl_ledger: bool = True,
     ) -> dict[str, Any]:
         """Direct atomic consumption check (distinguishing reported vs. estimated credits)."""
         req = {
@@ -400,11 +401,12 @@ class BudgetTracker:
         }
         with _ProcessFileLock(self._lock_path):
             data = read_json(self.budget_path)
+            reserved = data.get("reserved", {})
             for k, amt in req.items():
-                if data["consumed"][k] + amt > data["limits"][k]:
+                if data["consumed"][k] + reserved.get(k, 0) + amt > data["limits"][k]:
                     raise BudgetExceededError(
                         f"Budget limit reached for '{k}': consumed={data['consumed'][k]}, "
-                        f"requested={amt}, limit={data['limits'][k]}."
+                        f"reserved={reserved.get(k, 0)}, requested={amt}, limit={data['limits'][k]}."
                     )
             for k, amt in req.items():
                 data["consumed"][k] += amt
@@ -412,7 +414,7 @@ class BudgetTracker:
                 data["actual_reported_credits"] = data.get("actual_reported_credits", 0) + credits
             else:
                 data["estimated_credits"] = data.get("estimated_credits", 0) + credits
-            if self.credit_ledger and credits > 0:
+            if self.credit_ledger and credits > 0 and record_firecrawl_ledger:
                 self.credit_ledger.record_usage(
                     self.run_id,
                     actual_reported=credits if credits_reported else 0,

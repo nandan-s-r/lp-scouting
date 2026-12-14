@@ -10,6 +10,7 @@ from typing import Any
 
 import requests
 
+from harness.budget import BudgetExceededError
 from integrations.firecrawl_adapter import (
     canonicalize_url,
     classify_access_state,
@@ -68,6 +69,7 @@ class WebProviderRouter:
                 pages=pages,
                 credits=credits,
                 credits_reported=reported,
+                record_firecrawl_ledger=(provider_id == "firecrawl"),
             )
         if self.credit_ledger is not None and provider_id != "firecrawl":
             self.credit_ledger.record_provider_usage(
@@ -171,6 +173,8 @@ class WebProviderRouter:
                 with self._lock:
                     self._search_cache[q_key] = out
                 return out
+            except BudgetExceededError:
+                raise
             except Exception as exc:
                 errors.append(f"{pid}:{exc}")
 
@@ -279,6 +283,8 @@ class WebProviderRouter:
                         self._url_cache[canon] = out
                     return out
                 errors.append(f"{pid}:empty")
+            except BudgetExceededError:
+                raise
             except Exception as exc:
                 errors.append(f"{pid}:{exc}")
 

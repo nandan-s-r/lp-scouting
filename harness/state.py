@@ -40,29 +40,38 @@ class _ProcessFileLock:
 
     def __enter__(self) -> "_ProcessFileLock":
         _WRITE_LOCK.acquire()
-        self.lock_path.parent.mkdir(parents=True, exist_ok=True)
-        deadline = time.monotonic() + self.timeout_seconds
-        while True:
-            try:
-                self._fd = os.open(
-                    str(self.lock_path), os.O_CREAT | os.O_EXCL | os.O_RDWR
-                )
-                os.write(self._fd, f"{os.getpid()}:{time.time()}".encode("ascii"))
-                return self
-            except FileExistsError:
+        try:
+            self.lock_path.parent.mkdir(parents=True, exist_ok=True)
+            deadline = time.monotonic() + self.timeout_seconds
+            while True:
                 try:
-                    age = time.time() - self.lock_path.stat().st_mtime
-                    if age > self.stale_seconds:
-                        self.lock_path.unlink(missing_ok=True)
-                        continue
+                    self._fd = os.open(
+                        str(self.lock_path), os.O_CREAT | os.O_EXCL | os.O_RDWR
+                    )
+                    os.write(self._fd, f"{os.getpid()}:{time.time()}".encode("ascii"))
+                    return self
+                except FileExistsError:
+                    try:
+                        age = time.time() - self.lock_path.stat().st_mtime
+                        if age > self.stale_seconds:
+                            self.lock_path.unlink(missing_ok=True)
+                            continue
+                    except OSError:
+                        pass
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(
+                            f"Timed out waiting for process lock '{self.lock_path}'."
+                        )
+                    time.sleep(0.02)
+        except BaseException:
+            if self._fd is not None:
+                try:
+                    os.close(self._fd)
                 except OSError:
                     pass
-                if time.monotonic() >= deadline:
-                    _WRITE_LOCK.release()
-                    raise TimeoutError(
-                        f"Timed out waiting for process lock '{self.lock_path}'."
-                    )
-                time.sleep(0.02)
+                self._fd = None
+            _WRITE_LOCK.release()
+            raise
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
         try:

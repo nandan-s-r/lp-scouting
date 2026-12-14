@@ -19,12 +19,13 @@ def verify_provider_api_key(
     workspace_root: Path,
     provider_id: str,
     *,
+    api_key: str | None = None,
     timeout: float = 10.0,
 ) -> dict[str, Any]:
-    """Perform a minimal live check for a user-supplied .env API key (never logs the key)."""
+    """Perform a minimal live check for a user-supplied .env or Vault API key (never logs the key)."""
     creds = get_effective_credentials(workspace_root)
     if provider_id == "tavily":
-        key = creds.get("TAVILY_API_KEY")
+        key = (api_key or creds.get("TAVILY_API_KEY") or "").strip()
         if not key:
             return {"ok": False, "detail": "TAVILY_API_KEY is not set."}
         try:
@@ -35,12 +36,12 @@ def verify_provider_api_key(
             )
             if resp.status_code == 200:
                 return {"ok": True, "detail": "Tavily API key verified (HTTP 200)."}
-            return {"ok": False, "detail": redact_secrets(f"Tavily HTTP {resp.status_code}: {resp.text[:120]}")}
+            return {"ok": False, "detail": redact_secrets(f"Tavily HTTP {resp.status_code}: {resp.text[:120]}", extra_secrets=[key])}
         except Exception as exc:
-            return {"ok": False, "detail": redact_secrets(f"Tavily check failed: {exc}")}
+            return {"ok": False, "detail": redact_secrets(f"Tavily check failed: {exc}", extra_secrets=[key])}
 
     if provider_id == "spider":
-        key = creds.get("SPIDER_API_KEY")
+        key = (api_key or creds.get("SPIDER_API_KEY") or "").strip()
         if not key:
             return {"ok": False, "detail": "SPIDER_API_KEY is not set."}
         try:
@@ -52,12 +53,12 @@ def verify_provider_api_key(
             )
             if resp.status_code in {200, 201}:
                 return {"ok": True, "detail": f"Spider API key verified (HTTP {resp.status_code})."}
-            return {"ok": False, "detail": redact_secrets(f"Spider HTTP {resp.status_code}: {resp.text[:120]}")}
+            return {"ok": False, "detail": redact_secrets(f"Spider HTTP {resp.status_code}: {resp.text[:120]}", extra_secrets=[key])}
         except Exception as exc:
-            return {"ok": False, "detail": redact_secrets(f"Spider check failed: {exc}")}
+            return {"ok": False, "detail": redact_secrets(f"Spider check failed: {exc}", extra_secrets=[key])}
 
     if provider_id == "firecrawl":
-        key = creds.get("FIRECRAWL_API_KEY")
+        key = (api_key or creds.get("FIRECRAWL_API_KEY") or "").strip()
         if not key:
             return {"ok": False, "detail": "FIRECRAWL_API_KEY is not set (or use OAuth MCP)."}
         try:
@@ -73,12 +74,12 @@ def verify_provider_api_key(
                     "detail": "Firecrawl API key verified (HTTP 200).",
                     "credit_usage": data,
                 }
-            return {"ok": False, "detail": redact_secrets(f"Firecrawl HTTP {resp.status_code}: {resp.text[:120]}")}
+            return {"ok": False, "detail": redact_secrets(f"Firecrawl HTTP {resp.status_code}: {resp.text[:120]}", extra_secrets=[key])}
         except Exception as exc:
-            return {"ok": False, "detail": redact_secrets(f"Firecrawl check failed: {exc}")}
+            return {"ok": False, "detail": redact_secrets(f"Firecrawl check failed: {exc}", extra_secrets=[key])}
 
     if provider_id == "hyperbrowser":
-        key = creds.get("HYPERBROWSER_API_KEY")
+        key = (api_key or creds.get("HYPERBROWSER_API_KEY") or "").strip()
         if not key:
             return {"ok": False, "detail": "HYPERBROWSER_API_KEY is not set."}
         try:
@@ -89,8 +90,8 @@ def verify_provider_api_key(
             )
             if resp.status_code in {200, 404}:
                 return {"ok": True, "detail": f"Hyperbrowser API key accepted (HTTP {resp.status_code})."}
-            return {"ok": False, "detail": redact_secrets(f"Hyperbrowser HTTP {resp.status_code}: {resp.text[:120]}")}
+            return {"ok": False, "detail": redact_secrets(f"Hyperbrowser HTTP {resp.status_code}: {resp.text[:120]}", extra_secrets=[key])}
         except Exception as exc:
-            return {"ok": False, "detail": redact_secrets(f"Hyperbrowser check failed: {exc}")}
+            return {"ok": False, "detail": redact_secrets(f"Hyperbrowser check failed: {exc}", extra_secrets=[key])}
 
     return {"ok": False, "detail": f"Unsupported provider for REST check: {provider_id}"}

@@ -758,3 +758,100 @@ def test_google_sheet_regional_split_north_east_south_west(tmp_path: Path) -> No
     assert "Subhash Bose [FIXTURE]" in " ".join(client.tabs["East"][1])
     assert "Karthik Rao [FIXTURE]" in " ".join(client.tabs["South"][1])
     assert "Rohan Deshmukh [FIXTURE]" in " ".join(client.tabs["West"][1])
+
+
+def test_audit_regressions_budget_sheets_geo_llm_and_validator(tmp_path: Path, monkeypatch) -> None:
+    import pytest as _pytest
+
+    from harness.budget import BudgetExceededError, BudgetTracker, CreditLedger
+    from harness.geography import resolve_region_short_name
+    from harness.validator import _validate_capital_qualification, _validate_contact_record
+    from integrations.firecrawl_adapter import classify_access_state
+    from integrations.sheets_adapter import verify_tab_readback
+    from orbit.llm_router import _parse_json_dict
+    from orbit.web_clients import WebProviderRouter
+
+    # 1. LLM parser strips <think> tags and wraps list responses into {"leads": [...]}
+    parsed = _parse_json_dict('<think>reasoning</think>\n```json\n[{"person_or_family": "Test"}]\n```')
+    assert parsed == {"leads": [{"person_or_family": "Test"}]}
+
+    # 2. Word-boundary region matching does not confuse "Kotak" with "Kota" or "Agrawal" with "Agra"
+    assert resolve_region_short_name({"business_geography": "Kotak Towers, Bengaluru, Karnataka"}) == "South"
+    assert resolve_region_short_name({"business_geography": "Agrawal Motors, Chennai, Tamil Nadu"}) == "South"
+
+    # 3. Formula-escaped leading quote stripped by Sheets on readback still verifies cleanly
+    rb = verify_tab_readback(
+        expected_rows=[{"Prospect ID": "lp_1", "Person / Family": "+91 Promoter"}],
+        readback_table=[["Prospect ID", "Person / Family"], ["lp_1", "+91 Promoter"]],
+        key_fields=("Prospect ID", "Person / Family"),
+    )
+    assert rb.verified is True
+
+    # 4. Substantial HTTP 200 article mentioning "404" or "503" is not misclassified as blocked/not_found
+    assert classify_access_state("Company raised ₹503 crore under Section 404. " * 30, status_code=200, content_len=1500) == "success"
+
+    # 5. Validator rejects non-INR currency & does not false-positive on "logistics@"
+    cap_issues = _validate_capital_qualification(
+        {
+            "prospect_id": "lp_val",
+            "person_or_family": "Test Family",
+            "business_or_group": "Test Logistics",
+            "capital_qualification": {
+                "qualification_status": "qualified_company_net_assets",
+                "qualification_basis": "company_net_assets",
+                "currency": "USD",
+                "amount": 200,
+                "financial_metric": "company_net_assets",
+                "ownership_or_control_evidence": "100% promoter owned",
+                "accounting_basis": "standalone",
+            },
+        }
+    )
+    con_issues = _validate_contact_record(
+        {
+            "contact_id": "cnt_1",
+            "prospect_id": "lp_val",
+            "contact_type": "direct",
+            "email": "logistics@example.com",
+            "exact_source": "Company website",
+            "relationship_to_principal": "Principal",
+            "relationship_evidence": "Official site",
+        }
+    )
+    assert "BELOW_150CR_THRESHOLD" in {i.code for i in cap_issues}
+    assert "FILING_EMAIL_MISATTRIBUTED_AS_DIRECT" not in {i.code for i in con_issues}
+
+    # 6. BudgetExceededError must NOT fall back to next paid provider
+    ws = _create_temp_workspace(tmp_path)
+    ledger = CreditLedger(ws)
+    tracker = BudgetTracker(
+        ws / "runs" / "r1" / "budget.json",
+        {"max_searches": 0, "max_pages": 5, "max_crawls": 1, "max_credits": 5, "max_tasks": 10},
+        credit_ledger=ledger,
+        run_id="r1",
+    )
+    router = WebProviderRouter(
+        {"FIRECRAWL_API_KEY": "fc-test", "TAVILY_API_KEY": "tvly-test"},
+        ws / "cache",
+        credit_ledger=ledger,
+        budget_tracker=tracker,
+    )
+
+    calls: list[str] = []
+
+    class FakeResp:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {"data": [{"title": "Hit", "url": "https://example.com", "description": "Desc"}]}
+
+    def fake_post(url, **kwargs):
+        calls.append(url)
+        return FakeResp()
+
+    monkeypatch.setattr("orbit.web_clients.requests.post", fake_post)
+    with _pytest.raises(BudgetExceededError):
+        router.search("specialty chemicals India")
+    assert len(calls) == 1
+

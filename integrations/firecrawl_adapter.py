@@ -155,17 +155,18 @@ def classify_access_state(
     text_or_error: str, *, status_code: int | None = None, content_len: int | None = None
 ) -> str:
     lower = text_or_error.lower()
-    if status_code == 404 or any(m in lower for m in NOT_FOUND_MARKERS):
+    substantial_200 = status_code == 200 and content_len is not None and content_len > 800
+    if status_code == 404 or (not substantial_200 and any(m in lower for m in NOT_FOUND_MARKERS)):
         return "not_found"
-    if status_code == 402 or any(m in lower for m in CREDIT_MARKERS) or any(m in lower for m in PAYWALL_MARKERS):
+    if status_code == 402 or (not substantial_200 and (any(m in lower for m in CREDIT_MARKERS) or any(m in lower for m in PAYWALL_MARKERS))):
         return "payment_required"
     if any(m in lower for m in CAPTCHA_MARKERS):
         return "captcha_required"
-    if status_code == 401 or any(m in lower for m in AUTH_MARKERS):
+    if status_code == 401 or (not substantial_200 and any(m in lower for m in AUTH_MARKERS)):
         return "login_required"
-    if status_code == 403 or any(m in lower for m in BLOCKED_MARKERS):
+    if status_code == 403 or (not substantial_200 and any(m in lower for m in BLOCKED_MARKERS)):
         return "blocked"
-    if status_code in {429, 502, 503, 504} or any(m in lower for m in TRANSIENT_MARKERS):
+    if status_code in {429, 502, 503, 504} or (not substantial_200 and any(m in lower for m in TRANSIENT_MARKERS)):
         return "transient_error"
     if content_len is not None and content_len == 0:
         return "partial"
@@ -520,7 +521,7 @@ class FirecrawlAdapter:
 
             access_state = classify_access_state(
                 normalized["markdown"],
-                status_code=(raw.get("data") or raw).get("metadata", {}).get("statusCode"),
+                status_code=((raw.get("data") or raw).get("metadata") or {}).get("statusCode"),
                 content_len=len(normalized["markdown"].strip()),
             )
             normalized["access_state"] = access_state

@@ -67,8 +67,8 @@ class SourceRegistry:
         data = self.load()
         for sid, entry in data["sources"].items():
             for domain in entry.get("domains") or []:
-                dom = domain.lower().lstrip("www.")
-                if host == dom or host.endswith(f".{dom}") or dom in host:
+                dom = domain.lower().removeprefix("www.")
+                if host == dom or host.endswith(f".{dom}"):
                     return sid
         return None
 

@@ -224,10 +224,9 @@ def execute_orbit_run(
             regions=_default_fallback_regions(workspace_root),
         )
         store.complete_task("task_01_plan", checkpoint={"regions": len(coverage["regions"])})
-        sync_run_snapshot_to_db(workspace_root, db, run_id, status="running_pass_1_discovery", llm_provider=llm_provider, llm_model=model)
-
         # Pass 1: Parallel Discovery Scouts across regions
         store.claim_task("task_02_discovery_coord")
+        sync_run_snapshot_to_db(workspace_root, db, run_id, status="running_pass_1_discovery", llm_provider=llm_provider, llm_model=model)
         scout_contract = _read_agent_contract(workspace_root, "industry-cluster-scout.md")
 
         def _discover_region(reg_entry: dict[str, Any]) -> dict[str, Any]:
@@ -560,10 +559,9 @@ def execute_orbit_run(
             store, RegistryManager(workspace_root), sector=assignment["sector"]
         )
         store.complete_task("task_03_entity_resolution", checkpoint=dedup_report.counts)
-        sync_run_snapshot_to_db(workspace_root, db, run_id, status="running_pass_3_enrichment", llm_provider=llm_provider, llm_model=model)
-
         # Pass 3: Parallel Evidence Enrichment per candidate
         store.claim_task("task_04_evidence_coord")
+        sync_run_snapshot_to_db(workspace_root, db, run_id, status="running_pass_3_enrichment", llm_provider=llm_provider, llm_model=model)
         fin_contract = _read_agent_contract(workspace_root, "ownership-financial-researcher.md")
         con_contract = _read_agent_contract(workspace_root, "professional-profile-contact-researcher.md")
 
@@ -599,7 +597,11 @@ def execute_orbit_run(
                 pages = []
                 for hit in ((fin_hits.get("results") or [])[:1] + (con_hits.get("results") or [])[:1]):
                     if hit.get("url"):
-                        pages.append(web.scrape(hit["url"]))
+                        try:
+                            pages.append(web.scrape(hit["url"]))
+                        except Exception as exc:
+                            if _is_budget_error(exc):
+                                raise
 
                 enriched = generate_json(
                     provider=llm_provider,
@@ -798,13 +800,16 @@ def enrich_run_contacts(
     total_emails = 0
     total_phones = 0
     for contact_rec, prospect_rec in targets:
-        enr = router.enrich_person(
-            full_name=str(contact_rec.get("contact_person") or prospect_rec.get("person_or_family") or ""),
-            company_name=str(prospect_rec.get("business_or_group") or contact_rec.get("organization") or ""),
-            linkedin_url=contact_rec.get("linkedin"),
-            existing_email=contact_rec.get("email"),
-            existing_phone=contact_rec.get("phone"),
-        )
+        try:
+            enr = router.enrich_person(
+                full_name=str(contact_rec.get("contact_person") or prospect_rec.get("person_or_family") or ""),
+                company_name=str(prospect_rec.get("business_or_group") or contact_rec.get("organization") or ""),
+                linkedin_url=contact_rec.get("linkedin"),
+                existing_email=contact_rec.get("email"),
+                existing_phone=contact_rec.get("phone"),
+            )
+        except Exception:
+            continue
         merge_enrichment_into_contact(contact_rec, prospect_rec, enr)
         if enr.get("emails") or enr.get("phones") or contact_rec.get("email") or contact_rec.get("phone"):
             store.save_contact(contact_rec)

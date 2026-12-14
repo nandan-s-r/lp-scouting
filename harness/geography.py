@@ -239,11 +239,11 @@ def resolve_region_short_name(
         for k in ("regional_connection", "business_geography", "residence_base")
     ).lower()
 
-    # 1. Exact/substring State or UT match first
+    # 1. Exact/word-boundary State or UT match first
     for region_name, region_data in regions_map.items():
         short = region_name.replace(" India", "").strip()
         for state_name in (region_data.get("jurisdictions") or {}):
-            if state_name.lower() in haystack:
+            if re.search(rf"\b{re.escape(state_name.lower())}\b", haystack):
                 return short
 
     # 2. Match any city/cluster in the prospect geography text
@@ -252,21 +252,24 @@ def resolve_region_short_name(
         for j_data in (region_data.get("jurisdictions") or {}).values():
             for city in j_data.get("cities") or []:
                 token = str(city).split("-")[0].strip().lower()
-                if len(token) >= 4 and token in haystack:
+                if len(token) >= 4 and re.search(rf"\b{re.escape(token)}\b", haystack):
                     return short
 
     # 3. Match run coverage entries
     for cov in coverage_regions or []:
         st = str(cov.get("state") or "").lower()
         clusters = [str(c).lower() for c in (cov.get("clusters") or [])]
-        if (st and st in haystack) or any(c and c.split("-")[0] in haystack for c in clusters):
+        if (st and re.search(rf"\b{re.escape(st)}\b", haystack)) or any(
+            c and len(c.split("-")[0].strip()) >= 3 and re.search(rf"\b{re.escape(c.split('-')[0].strip())}\b", haystack)
+            for c in clusters
+        ):
             try:
                 return normalize_region_name(str(cov.get("region") or "")).replace(" India", "").strip()
             except Exception:
                 pass
 
     for token, short in (("north", "North"), ("east", "East"), ("south", "South"), ("west", "West")):
-        if token in haystack:
+        if re.search(rf"\b{token}\b", haystack):
             return short
     return "West"
 
