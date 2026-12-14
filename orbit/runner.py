@@ -227,7 +227,13 @@ def execute_orbit_run(
         # Pass 1: Parallel Discovery Scouts across regions
         store.claim_task("task_02_discovery_coord")
         sync_run_snapshot_to_db(workspace_root, db, run_id, status="running_pass_1_discovery", llm_provider=llm_provider, llm_model=model)
-        scout_contract = _read_agent_contract(workspace_root, "industry-cluster-scout.md")
+        scout_contract = (
+            _read_agent_contract(workspace_root, "industry-cluster-scout.md")
+            + "\n\n"
+            + _read_agent_contract(workspace_root, "vc-lp-reverse-engineer.md")
+        )
+        mode_text = f"{assignment.get('sector', '')} {assignment.get('target_group', '')} {assignment.get('prompt', '')}".lower()
+        is_vc_lp_reverse = any(tok in mode_text for tok in ("vc", "fund", "aif", "reverse", "anchor lp", "backed"))
 
         def _discover_region(reg_entry: dict[str, Any]) -> dict[str, Any]:
             state_name = reg_entry["state"]
@@ -296,10 +302,17 @@ def execute_orbit_run(
                             budget_exhausted = True
                             break
 
-                    q = (
-                        f"{assignment['sector']} promoter industrial association directory "
-                        f"{state_name} {' OR '.join(batch)} India"
-                    )
+                    if is_vc_lp_reverse:
+                        q = (
+                            f'({assignment["sector"]} OR "VC fund" OR "Category II AIF") '
+                            f'("anchor LP" OR "family office" OR "limited partners" OR "backed by") '
+                            f"{state_name} {' OR '.join(batch)} India"
+                        )
+                    else:
+                        q = (
+                            f"{assignment['sector']} promoter industrial association directory "
+                            f"{state_name} {' OR '.join(batch)} India"
+                        )
                     try:
                         search_res = web.search(q, limit=4)
                     except Exception as exc:

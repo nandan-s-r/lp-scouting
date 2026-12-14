@@ -58,6 +58,8 @@ scout_contract = (
     + _read_contract("promoter-family-scout")
     + "\n\n"
     + _read_contract("family-office-allocator-scout")
+    + "\n\n"
+    + _read_contract("vc-lp-reverse-engineer")
 )
 discovery_results = await parallel(
     target_clusters,

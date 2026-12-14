@@ -22,7 +22,7 @@ Run `python -m harness.cli preflight --workspace .` to **probe live runtime conn
 
 ## 3. Hierarchical Multi-Agent Architecture (Lead + 3 Coordinators + 14 Specialists)
 - **Lead Orchestrator** (`agents/lead-orchestrator.md`): Owns assignment, task graph, credit ledger, checkpoints, and final handover.
-- **A. Discovery Coordinator** (`agents/discovery-coordinator.md`): `industry-cluster-scout`, `promoter-family-scout`, `family-office-allocator-scout`, `exit-liquidity-scout`.
+- **A. Discovery Coordinator** (`agents/discovery-coordinator.md`): `industry-cluster-scout`, `promoter-family-scout`, `family-office-allocator-scout`, `exit-liquidity-scout`, `vc-lp-reverse-engineer`.
 - **B. Evidence Coordinator** (`agents/evidence-coordinator.md`): `corporate-identity-mca-researcher`, `ownership-financial-researcher`, `investment-activity-researcher`, `professional-profile-contact-researcher`, `document-extraction-specialist`.
 - **C. Quality & Delivery Coordinator** (`agents/quality-delivery-coordinator.md`): `entity-resolution-specialist`, `verification-specialist`, `independent-critic`, `prioritization-specialist`, `sheets-publisher`.
 

@@ -8,6 +8,7 @@ Produces a systematic India state/region coverage plan (`Region → State → In
 - `promoter-family-scout`
 - `family-office-allocator-scout`
 - `exit-liquidity-scout`
+- `vc-lp-reverse-engineer`
 
 ## Mandatory Rules
 1. Build and maintain `runs/<run_id>/coverage.json` (`schemas/coverage.schema.json`) tracking per-state/cluster: assigned states/clusters, queries & source routes attempted, companies discovered, owners/families resolved, threshold-supported prospects, candidates needing review, contacts located, access limitations, and incremental yield.
