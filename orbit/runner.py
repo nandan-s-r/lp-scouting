@@ -24,6 +24,7 @@ except ImportError:
     load_india_geography = None  # type: ignore[assignment]
     resolve_all_cities_for_state = None  # type: ignore[assignment]
 from harness.orchestrator import build_state_coverage_plan, make_task
+from harness.prioritizer import prioritize_run_candidates
 from harness.publisher import publish_run_to_sheets
 from harness.registry import RegistryManager
 from harness.source_routing import SourceRegistry
@@ -715,9 +716,14 @@ def execute_orbit_run(
         store.complete_task("task_04_evidence_coord")
 
         # Pass 4 & 5: Verify, Critic, Prioritize & Publish (if Service Account JSON connected)
-        for tid in ("task_05_verification", "task_06_independent_critic", "task_07_prioritize"):
+        for tid in ("task_05_verification", "task_06_independent_critic"):
             store.claim_task(tid)
             store.complete_task(tid)
+
+        store.claim_task("task_07_prioritize")
+        ranked = prioritize_run_candidates(store)
+        p1_count = sum(1 for p in ranked if (p.get("priority_assessment") or {}).get("priority") == "P1")
+        store.complete_task("task_07_prioritize", checkpoint={"ranked": len(ranked), "p1_count": p1_count})
 
         validation = validate_run_records(workspace_root, store)
         store.claim_task("task_08_sheets_publish")

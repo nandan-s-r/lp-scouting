@@ -737,24 +737,32 @@ function renderInspectorBody() {
   const filt = document.getElementById("insp-filter").value;
 
   if (state.activeSubtab === "prospects") {
-    const items = (run.candidates || []).filter((p) => {
-      const hay = `${p.person_or_family} ${p.business_or_group} ${p.business_geography}`.toLowerCase();
-      if (q && !hay.includes(q)) return false;
-      if (filt === "P1") return p.priority_assessment?.priority === "P1";
-      if (filt !== "all") return p.review_status === filt;
-      return true;
-    });
+    const items = (run.candidates || [])
+      .filter((p) => {
+        const hay = `${p.person_or_family} ${p.business_or_group} ${p.business_geography}`.toLowerCase();
+        if (q && !hay.includes(q)) return false;
+        if (filt === "P1") return p.priority_assessment?.priority === "P1";
+        if (filt !== "all") return p.review_status === filt;
+        return true;
+      })
+      .slice()
+      .sort((a, b) => (a.priority_assessment?.rank ?? 999999) - (b.priority_assessment?.rank ?? 999999));
     const rows = items
       .map(
-        (p) => `
+        (p) => {
+          const pa = p.priority_assessment || {};
+          const rankTxt = pa.rank ? `#${pa.rank} · ` : "";
+          const scoreTxt = typeof pa.score === "number" ? ` (${pa.score}/100)` : "";
+          return `
       <tr class="clickable" onclick="openProspectDrawer('${esc(p.prospect_id)}')">
-        <td><span class="badge gold">${esc(p.priority_assessment?.priority)}</span><div class="run-meta-line">${esc(p.review_status)}</div></td>
+        <td><span class="badge gold">${esc(rankTxt)}${esc(pa.priority || "P2")}${esc(scoreTxt)}</span><div class="run-meta-line">${esc(p.review_status)}</div></td>
         <td><strong>${esc(p.person_or_family)}</strong><div class="run-meta-line">${esc(p.business_or_group)}</div></td>
         <td>${esc(p.capital_qualification?.qualification_basis)}<div class="run-meta-line">${esc(p.capital_qualification?.financial_metric)}: ${esc(p.capital_qualification?.amount ?? "N/A")} ${esc(p.capital_qualification?.currency)} (${esc(p.capital_qualification?.accounting_basis)})</div></td>
         <td>${esc(p.discovery_route)}<div class="run-meta-line">${esc(p.regional_connection)}</div></td>
         <td><span class="badge ${p.evidence_confidence === "High" ? "ok" : "warn"}">${esc(p.evidence_confidence)}</span></td>
       </tr>
-    `
+    `;
+        }
       )
       .join("");
     el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Priority</th><th>Person / Business</th><th>₹150 Cr Qualification</th><th>Discovery Route</th><th>Confidence</th></tr></thead><tbody>${rows || "<tr><td colspan='5'>No matching prospects.</td></tr>"}</tbody></table></div>`;

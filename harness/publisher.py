@@ -79,7 +79,13 @@ def prepare_publication_package(
     prior_runs = registry.list_prior_runs_for_sector(
         assignment["sector"], exclude_run_id=run_id
     )
-    candidates = store.load_candidates()
+    candidates = sorted(
+        store.load_candidates(),
+        key=lambda c: (
+            int((c.get("priority_assessment") or {}).get("rank") or 999999),
+            -int((c.get("priority_assessment") or {}).get("score") or 0),
+        ),
+    )
     needs_review = [c for c in candidates if c.get("review_status") == "Needs Review"]
     primary = [c for c in candidates if c.get("review_status") != "Needs Review"]
 
